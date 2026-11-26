@@ -237,15 +237,15 @@
   letter-spacing: 0.03125rem;
 }
 
-/* Expressive timer typography (JetBrains Mono) */
+/* Expressive timer typography (Plus Jakarta Sans) */
 .font-timer {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Plus Jakarta Sans', var(--md-sys-typescale-font);
   font-size: 3rem;
   line-height: 3.75rem;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  letter-spacing: -0.04em;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.02em;
 }
 
 @keyframes timer-colon-pulse {

@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Clock, PenLine, X } from 'lucide-react';
+import { getCategoryMeta, splitFieldAndLdcMinutes } from '../../lib/categories';
 import {
   formatFriendlyDate,
   formatMinutes,
@@ -49,6 +50,11 @@ export function HistorySheet({
     };
   }, [open, onClose]);
 
+  const { fieldMinutes, ldcMinutes } = useMemo(
+    () => splitFieldAndLdcMinutes(entries),
+    [entries],
+  );
+
   return (
     <AnimatePresence>
       {open && (
@@ -75,8 +81,8 @@ export function HistorySheet({
             className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
             {/* Fixed Header */}
-            <div className="shrink-0 px-5 pt-3 pb-4 border-b border-outline-variant/25">
-              <div className="flex justify-center pb-2.5">
+            <div className="shrink-0 px-5 pt-3 pb-4 border-b border-outline-variant/25 space-y-2.5">
+              <div className="flex justify-center pb-0.5">
                 <div className="h-1 w-10 rounded-full bg-outline-variant" />
               </div>
 
@@ -88,14 +94,31 @@ export function HistorySheet({
                   >
                     Histórico de {formatYearMonthLabel(yearMonth)}
                   </h2>
-                  <p className="m3-body-medium text-on-surface-variant mt-0.5 tabular-nums">
-                    Total:{' '}
-                    <strong className="text-primary font-semibold">
-                      {formatMinutes(totalMinutes)}
-                    </strong>{' '}
-                    • {entries.length}{' '}
-                    {entries.length === 1 ? 'registro' : 'registros'}
-                  </p>
+                  {ldcMinutes > 0 ? (
+                    <p className="m3-body-small text-on-surface-variant mt-1 tabular-nums leading-relaxed">
+                      Campo:{' '}
+                      <strong className="text-on-surface font-semibold">
+                        {formatMinutes(fieldMinutes)}
+                      </strong>{' '}
+                      · LDC (crédito):{' '}
+                      <strong className="text-on-surface font-semibold">
+                        {formatMinutes(ldcMinutes)}
+                      </strong>{' '}
+                      · Total:{' '}
+                      <strong className="text-primary font-semibold">
+                        {formatMinutes(totalMinutes)}
+                      </strong>
+                    </p>
+                  ) : (
+                    <p className="m3-body-medium text-on-surface-variant mt-0.5 tabular-nums">
+                      Total:{' '}
+                      <strong className="text-primary font-semibold">
+                        {formatMinutes(totalMinutes)}
+                      </strong>{' '}
+                      • {entries.length}{' '}
+                      {entries.length === 1 ? 'registro' : 'registros'}
+                    </p>
+                  )}
                 </div>
 
                 <motion.button
@@ -129,6 +152,8 @@ export function HistorySheet({
                 <div className="space-y-2.5">
                   {entries.map((entry) => {
                     const isPendingSync = entry.id.startsWith('temp-');
+                    const catMeta = getCategoryMeta(entry.category);
+
                     return (
                       <button
                         key={entry.id}
@@ -142,25 +167,24 @@ export function HistorySheet({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <span className="m3-title-small text-on-surface">
                               {formatFriendlyDate(entry.entry_date)}
                             </span>
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full m3-label-small ${
-                                entry.source === 'timer'
-                                  ? 'bg-tertiary-container text-on-tertiary-container'
-                                  : 'bg-secondary-container text-on-secondary-container'
-                              }`}
+                              className={`px-2 py-0.5 rounded-full m3-label-small ${catMeta.badgeClassName}`}
                             >
+                              {catMeta.label}
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant m3-label-small">
                               {entry.source === 'timer' ? (
                                 <>
-                                  <Clock size={11} />
+                                  <Clock size={10} />
                                   Cronômetro
                                 </>
                               ) : (
                                 <>
-                                  <PenLine size={11} />
+                                  <PenLine size={10} />
                                   Manual
                                 </>
                               )}

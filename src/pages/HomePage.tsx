@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
+  BarChart3,
   CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileText,
   History,
   Pause,
   Play,
@@ -16,6 +18,7 @@ import {
   Target,
   Trash2,
 } from 'lucide-react';
+import { CoupleProgressCard } from '../components/timer/CoupleProgressCard';
 import {
   FinishTimerSheet,
   type FinishTimerConfirmPayload,
@@ -25,6 +28,8 @@ import {
   ManualEntrySheet,
   type ManualEntrySavePayload,
 } from '../components/timer/ManualEntrySheet';
+import { MonthlyReportSheet } from '../components/timer/MonthlyReportSheet';
+import { ServiceYearChartSheet } from '../components/timer/ServiceYearChartSheet';
 import { useAuth } from '../contexts/AuthContext';
 import { usePersistentTimer } from '../hooks/usePersistentTimer';
 import {
@@ -79,6 +84,8 @@ export function HomePage() {
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
   const [manualSheetOpen, setManualSheetOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [reportSheetOpen, setReportSheetOpen] = useState(false);
+  const [chartSheetOpen, setChartSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -181,6 +188,7 @@ export function HomePage() {
         entry_date: payload.entry_date,
         duration_minutes: payload.duration_minutes,
         source: 'timer',
+        category: payload.category,
         notes: payload.notes,
       },
       {
@@ -219,6 +227,7 @@ export function HomePage() {
           previousEntryDate: editingEntry.entry_date,
           entry_date: payload.entry_date,
           duration_minutes: payload.duration_minutes,
+          category: payload.category,
           notes: payload.notes,
         },
         {
@@ -233,6 +242,7 @@ export function HomePage() {
           entry_date: payload.entry_date,
           duration_minutes: payload.duration_minutes,
           source: 'manual',
+          category: payload.category,
           notes: payload.notes,
         },
         {
@@ -565,19 +575,35 @@ export function HomePage() {
             </motion.button>
           </div>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.98 }}
-            transition={expressiveFastSpatial}
-            onClick={() => setHistoryOpen(true)}
-            className="w-full h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container m3-label-large flex items-center justify-between cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <History size={17} />
-              <span>Histórico ({entries.length})</span>
-            </span>
-            <ChevronRight size={17} />
-          </motion.button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={expressiveFastSpatial}
+              onClick={() => setHistoryOpen(true)}
+              className="h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container m3-label-large flex items-center justify-between gap-1.5 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <History size={16} className="shrink-0" />
+                <span className="truncate">Histórico ({entries.length})</span>
+              </span>
+              <ChevronRight size={16} className="shrink-0" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={expressiveFastSpatial}
+              onClick={() => setReportSheetOpen(true)}
+              className="h-11 px-4 rounded-full bg-surface-container-high text-on-surface m3-label-large flex items-center justify-between gap-1.5 hover:bg-surface-container-highest transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <FileText size={16} className="shrink-0 text-primary" />
+                <span className="truncate">Relatório</span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-on-surface-variant" />
+            </motion.button>
+          </div>
 
           {/* Dynamic Goal & Pace OR CTA to Schedule */}
           {goalStats ? (
@@ -720,21 +746,31 @@ export function HomePage() {
           )}
         </section>
 
-        {/* 3. Card Compacto Ano de Serviço (Pioneiro Regular) */}
+        {/* 3. Card Compacto Ano de Serviço (Pioneiro Regular — clicável para gráfico SVG) */}
         {serviceYearSummary && (
-          <section
-            aria-label={`Ano de Serviço ${serviceYearSummary.range.label}`}
-            className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-3.5"
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.985 }}
+            transition={expressiveFastSpatial}
+            onClick={() => setChartSheetOpen(true)}
+            aria-label={`Abrir gráfico do Ano de Serviço ${serviceYearSummary.range.label}`}
+            className="w-full text-left rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-3.5 hover:bg-surface-container/60 transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="m3-title-medium text-on-surface">
-                Ano de Serviço {serviceYearSummary.range.label}
-              </h2>
-              <span
-                className={`px-2.5 py-0.5 rounded-full m3-label-small shrink-0 ${serviceYearSummary.feedback.badgeClassName}`}
-              >
-                {serviceYearSummary.feedback.label}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <BarChart3 size={17} className="text-tertiary shrink-0" />
+                <h2 className="m3-title-medium text-on-surface truncate">
+                  Ano de Serviço {serviceYearSummary.range.label}
+                </h2>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`px-2.5 py-0.5 rounded-full m3-label-small ${serviceYearSummary.feedback.badgeClassName}`}
+                >
+                  {serviceYearSummary.feedback.label}
+                </span>
+                <ChevronRight size={16} className="text-on-surface-variant" />
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -810,8 +846,11 @@ export function HomePage() {
                   )}
               </div>
             </div>
-          </section>
+          </motion.button>
         )}
+
+        {/* 4. Card Colapsável "Progresso do Casal" */}
+        <CoupleProgressCard yearMonth={selectedMonth} />
       </motion.div>
 
       {/* Bottom Sheets */}
@@ -823,6 +862,23 @@ export function HomePage() {
         onClose={() => setHistoryOpen(false)}
         onSelectEntry={handleOpenEditEntry}
       />
+
+      <MonthlyReportSheet
+        open={reportSheetOpen}
+        yearMonth={selectedMonth}
+        entries={entries}
+        onClose={() => setReportSheetOpen(false)}
+      />
+
+      {serviceYearSummary && (
+        <ServiceYearChartSheet
+          open={chartSheetOpen}
+          selectedYearMonth={selectedMonth}
+          entries={serviceYearEntries}
+          summary={serviceYearSummary}
+          onClose={() => setChartSheetOpen(false)}
+        />
+      )}
 
       <FinishTimerSheet
         open={finishSheetOpen}

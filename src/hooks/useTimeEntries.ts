@@ -7,8 +7,10 @@ import {
 } from '../lib/dateUtils';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
+  CoupleProgressRow,
   MonthlySchedule,
   TimeEntry,
+  TimeEntryCategory,
   TimeEntrySource,
 } from '../types/database';
 
@@ -16,9 +18,13 @@ export interface ServiceYearEntry {
   id: string;
   entry_date: string;
   duration_minutes: number;
+  category: TimeEntryCategory;
 }
 
-export function timeEntriesQueryKey(userId: string | undefined, yearMonth: string) {
+export function timeEntriesQueryKey(
+  userId: string | undefined,
+  yearMonth: string,
+) {
   return ['time_entries', userId, yearMonth] as const;
 }
 
@@ -36,6 +42,20 @@ export function serviceYearEntriesQueryKey(
   return ['service_year_entries', userId, serviceYearLabel] as const;
 }
 
+export function monthlyStudiesCountQueryKey(
+  userId: string | undefined,
+  yearMonth: string,
+) {
+  return ['monthly_distinct_studies', userId, yearMonth] as const;
+}
+
+export function coupleProgressQueryKey(
+  userId: string | undefined,
+  yearMonth: string,
+) {
+  return ['couple_progress', userId, yearMonth] as const;
+}
+
 function sortTimeEntries(entries: TimeEntry[]): TimeEntry[] {
   return [...entries].sort((a, b) => {
     if (a.entry_date !== b.entry_date) {
@@ -51,12 +71,16 @@ export function useMonthlyTimeEntries(yearMonth: string) {
 
   return useQuery<TimeEntry[]>({
     queryKey: timeEntriesQueryKey(userId, yearMonth),
-    enabled: Boolean(userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth)),
+    enabled: Boolean(
+      userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth),
+    ),
     queryFn: async () => {
       const { startDate, endDate } = getMonthDateRange(yearMonth);
       const { data, error } = await supabase
         .from('time_entries')
-        .select('id, user_id, entry_date, duration_minutes, source, notes, created_at')
+        .select(
+          'id, user_id, entry_date, duration_minutes, source, category, notes, created_at',
+        )
         .eq('user_id', userId!)
         .gte('entry_date', startDate)
         .lte('entry_date', endDate)
@@ -67,7 +91,10 @@ export function useMonthlyTimeEntries(yearMonth: string) {
         throw error;
       }
 
-      return (data ?? []) as TimeEntry[];
+      return ((data ?? []) as Array<Partial<TimeEntry>>).map((row) => ({
+        ...(row as TimeEntry),
+        category: (row.category ?? 'convencional') as TimeEntryCategory,
+      }));
     },
   });
 }
@@ -78,7 +105,9 @@ export function useMonthlySchedule(yearMonth: string) {
 
   return useQuery<MonthlySchedule | null>({
     queryKey: monthlyScheduleQueryKey(userId, yearMonth),
-    enabled: Boolean(userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth)),
+    enabled: Boolean(
+      userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth),
+    ),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('monthly_schedules')
@@ -109,7 +138,7 @@ export function useServiceYearEntries(yearMonth: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('time_entries')
-        .select('id, entry_date, duration_minutes')
+        .select('id, entry_date, duration_minutes, category')
         .eq('user_id', userId!)
         .gte('entry_date', range!.startDate)
         .lte('entry_date', range!.endDate);
@@ -118,7 +147,75 @@ export function useServiceYearEntries(yearMonth: string) {
         throw error;
       }
 
-      return (data ?? []) as ServiceYearEntry[];
+      return ((data ?? []) as Array<Partial<ServiceYearEntry>>).map((row) => ({
+        id: row.id ?? '',
+        entry_date: row.entry_date ?? '',
+        duration_minutes: Number(row.duration_minutes) || 0,
+        category: (row.category ?? 'convencional') as TimeEntryCategory,
+      }));
+    },
+  });
+}
+
+export function useMonthlyDistinctStudiesCount(yearMonth: string) {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery<number>({
+    queryKey: monthlyStudiesCountQueryKey(userId, yearMonth),
+    enabled: Boolean(
+      userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth),
+    ),
+    queryFn: async () => {
+      const { startDate, endDate } = getMonthDateRange(yearMonth);
+      const { data, error } = await supabase
+        .from('student_visits')
+        .select('student_id')
+        .eq('user_id', userId!)
+        .gte('visit_date', startDate)
+        .lte('visit_date', endDate);
+
+      if (error) {
+        throw error;
+      }
+
+      const distinctIds = new Set<string>();
+      for (const row of (data ?? []) as Array<{ student_id: string }>) {
+        if (row.student_id) {
+          distinctIds.add(row.student_id);
+        }
+      }
+      return distinctIds.size;
+    },
+  });
+}
+
+export function useCoupleProgress(yearMonth: string) {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery<CoupleProgressRow[]>({
+    queryKey: coupleProgressQueryKey(userId, yearMonth),
+    enabled: Boolean(
+      userId && isSupabaseConfigured && /^\d{4}-\d{2}$/.test(yearMonth),
+    ),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_couple_progress', {
+        p_year_month: yearMonth,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      return ((data ?? []) as Array<Partial<CoupleProgressRow>>).map((row) => ({
+        user_id: row.user_id ?? '',
+        display_name: row.display_name ?? '',
+        is_pioneer: Boolean(row.is_pioneer),
+        annual_goal_minutes: Number(row.annual_goal_minutes) || 36000,
+        month_minutes: Number(row.month_minutes) || 0,
+        service_year_minutes: Number(row.service_year_minutes) || 0,
+      }));
     },
   });
 }
@@ -127,6 +224,7 @@ export interface AddTimeEntryInput {
   entry_date: string;
   duration_minutes: number;
   source: TimeEntrySource;
+  category?: TimeEntryCategory;
   notes?: string;
 }
 
@@ -135,6 +233,7 @@ export interface UpdateTimeEntryInput {
   previousEntryDate: string;
   entry_date: string;
   duration_minutes: number;
+  category?: TimeEntryCategory;
   notes?: string;
 }
 
@@ -161,6 +260,8 @@ export function useTimeEntryMutations() {
         throw new Error('Usuário não autenticado.');
       }
 
+      const category: TimeEntryCategory = input.category ?? 'convencional';
+
       const { data, error } = await supabase
         .from('time_entries')
         .insert({
@@ -168,9 +269,12 @@ export function useTimeEntryMutations() {
           entry_date: input.entry_date,
           duration_minutes: Math.max(1, Math.round(input.duration_minutes)),
           source: input.source,
+          category,
           notes: (input.notes ?? '').trim(),
         })
-        .select('id, user_id, entry_date, duration_minutes, source, notes, created_at')
+        .select(
+          'id, user_id, entry_date, duration_minutes, source, category, notes, created_at',
+        )
         .single();
 
       if (error) {
@@ -192,6 +296,7 @@ export function useTimeEntryMutations() {
         entry_date: input.entry_date,
         duration_minutes: Math.max(1, Math.round(input.duration_minutes)),
         source: input.source,
+        category: input.category ?? 'convencional',
         notes: (input.notes ?? '').trim(),
         created_at: new Date().toISOString(),
       };
@@ -228,6 +333,9 @@ export function useTimeEntryMutations() {
       void queryClient.invalidateQueries({
         queryKey: ['service_year_entries', userId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ['couple_progress', userId],
+      });
     },
   });
 
@@ -237,16 +345,23 @@ export function useTimeEntryMutations() {
         throw new Error('Usuário não autenticado.');
       }
 
+      const patch: Record<string, string | number> = {
+        entry_date: input.entry_date,
+        duration_minutes: Math.max(1, Math.round(input.duration_minutes)),
+        notes: (input.notes ?? '').trim(),
+      };
+      if (input.category) {
+        patch.category = input.category;
+      }
+
       const { data, error } = await supabase
         .from('time_entries')
-        .update({
-          entry_date: input.entry_date,
-          duration_minutes: Math.max(1, Math.round(input.duration_minutes)),
-          notes: (input.notes ?? '').trim(),
-        })
+        .update(patch)
         .eq('id', input.id)
         .eq('user_id', userId)
-        .select('id, user_id, entry_date, duration_minutes, source, notes, created_at')
+        .select(
+          'id, user_id, entry_date, duration_minutes, source, category, notes, created_at',
+        )
         .single();
 
       if (error) {
@@ -266,19 +381,23 @@ export function useTimeEntryMutations() {
         await queryClient.cancelQueries({ queryKey: nextKey });
       }
 
-      const previousPrevMonthEntries = queryClient.getQueryData<TimeEntry[]>(prevKey);
+      const previousPrevMonthEntries =
+        queryClient.getQueryData<TimeEntry[]>(prevKey);
       const previousNextMonthEntries =
         nextMonth !== prevMonth
           ? queryClient.getQueryData<TimeEntry[]>(nextKey)
           : undefined;
 
-      const existing = previousPrevMonthEntries?.find((item) => item.id === input.id);
+      const existing = previousPrevMonthEntries?.find(
+        (item) => item.id === input.id,
+      );
       const updatedOptimistic: TimeEntry = {
         id: input.id,
         user_id: existing?.user_id ?? userId ?? '',
         entry_date: input.entry_date,
         duration_minutes: Math.max(1, Math.round(input.duration_minutes)),
         source: existing?.source ?? 'manual',
+        category: input.category ?? existing?.category ?? 'convencional',
         notes: (input.notes ?? '').trim(),
         created_at: existing?.created_at ?? new Date().toISOString(),
       };
@@ -343,6 +462,9 @@ export function useTimeEntryMutations() {
       void queryClient.invalidateQueries({
         queryKey: ['service_year_entries', userId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ['couple_progress', userId],
+      });
     },
   });
 
@@ -389,6 +511,9 @@ export function useTimeEntryMutations() {
       });
       void queryClient.invalidateQueries({
         queryKey: ['service_year_entries', userId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['couple_progress', userId],
       });
     },
   });

@@ -10,17 +10,19 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { TIME_ENTRY_CATEGORIES } from '../../lib/categories';
 import { formatMinutes, getLocalDateString } from '../../lib/dateUtils';
 import {
   expressiveDefaultSpatial,
   expressiveFastSpatial,
   standardFastEffects,
 } from '../../lib/motion';
-import type { TimeEntry } from '../../types/database';
+import type { TimeEntry, TimeEntryCategory } from '../../types/database';
 
 export interface ManualEntrySavePayload {
   entry_date: string;
   duration_minutes: number;
+  category: TimeEntryCategory;
   notes: string;
 }
 
@@ -53,6 +55,7 @@ export function ManualEntrySheet({
   const [hoursStr, setHoursStr] = useState('0');
   const [minutesStr, setMinutesStr] = useState('0');
   const [entryDate, setEntryDate] = useState(() => defaultDate ?? getLocalDateString());
+  const [category, setCategory] = useState<TimeEntryCategory>('convencional');
   const [notes, setNotes] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -63,11 +66,13 @@ export function ManualEntrySheet({
       setHoursStr(String(Math.floor(entry.duration_minutes / 60)));
       setMinutesStr(String(entry.duration_minutes % 60));
       setEntryDate(entry.entry_date);
+      setCategory(entry.category ?? 'convencional');
       setNotes(entry.notes ?? '');
     } else {
       setHoursStr('0');
       setMinutesStr('0');
       setEntryDate(defaultDate ?? getLocalDateString());
+      setCategory('convencional');
       setNotes('');
     }
     setConfirmingDelete(false);
@@ -136,6 +141,7 @@ export function ManualEntrySheet({
     onSave({
       entry_date: entryDate,
       duration_minutes: totalMinutes,
+      category,
       notes: notes.trim(),
     });
   };
@@ -309,6 +315,35 @@ export function ManualEntrySheet({
                       </span>
                     </div>
                   </label>
+                </div>
+              </div>
+
+              {/* Modalidade (M3 Filter Chips) */}
+              <div className="space-y-2">
+                <span className="m3-label-large text-on-surface-variant block">
+                  Modalidade
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {TIME_ENTRY_CATEGORIES.map((item) => {
+                    const isSelected = category === item.value;
+                    return (
+                      <motion.button
+                        key={item.value}
+                        type="button"
+                        whileTap={{ scale: 0.94 }}
+                        transition={expressiveFastSpatial}
+                        onClick={() => setCategory(item.value)}
+                        className={`h-9 px-3.5 rounded-full m3-label-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? item.chipActiveClassName
+                            : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
+                        }`}
+                      >
+                        {isSelected && <Check size={13} strokeWidth={2.5} />}
+                        <span>{item.label}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
 

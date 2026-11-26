@@ -109,9 +109,14 @@ create table if not exists public.time_entries (
   entry_date date not null,
   duration_minutes integer not null check (duration_minutes > 0),
   source text not null check (source in ('timer', 'manual')),
+  category text not null default 'convencional' check (category in ('convencional', 'cartas', 'testemunho_publico', 'ldc')),
   notes text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.time_entries
+  add column if not exists category text not null default 'convencional'
+  check (category in ('convencional', 'cartas', 'testemunho_publico', 'ldc'));
 
 create index if not exists idx_time_entries_user_date
   on public.time_entries (user_id, entry_date);
@@ -339,6 +344,125 @@ create policy "shepherd_visits_elder_own"
   );
 
 -- ============================================================================
+-- 9. GROUP REPORT CHECKS (Exclusivo role = 'elder')
+-- ============================================================================
+create table if not exists public.group_report_checks (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  family_id uuid not null references public.shepherd_families (id) on delete cascade,
+  year_month text not null check (year_month ~ '^\d{4}-\d{2}$'),
+  reported boolean not null default false,
+  updated_at timestamptz not null default now(),
+  constraint uq_group_report_checks_family_month unique (owner_id, family_id, year_month)
+);
+
+drop trigger if exists trg_group_report_checks_updated_at on public.group_report_checks;
+create trigger trg_group_report_checks_updated_at
+  before update on public.group_report_checks
+  for each row execute function public.set_updated_at();
+
+alter table public.group_report_checks enable row level security;
+
+drop policy if exists "group_report_checks_elder_own" on public.group_report_checks;
+create policy "group_report_checks_elder_own"
+  on public.group_report_checks
+  for all
+  to authenticated
+  using (owner_id = auth.uid() and public.is_elder())
+  with check (
+    owner_id = auth.uid()
+    and public.is_elder()
+    and exists (
+      select 1
+      from public.shepherd_families f
+      where f.id = family_id
+        and f.owner_id = auth.uid()
+    )
+  );
+
+-- ============================================================================
+-- RPC: public.get_couple_progress(p_year_month text)
+-- Retorna apenas totais agregados do mês e do Ano de Serviço (sem notas/detalhes)
+-- ============================================================================
+create or replace function public.get_couple_progress(p_year_month text)
+returns table (
+  user_id uuid,
+  display_name text,
+  is_pioneer boolean,
+  annual_goal_minutes integer,
+  month_minutes integer,
+  service_year_minutes integer
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_year integer;
+  v_month integer;
+  v_month_start date;
+  v_month_end date;
+  v_sy_start date;
+  v_sy_end date;
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+
+  if p_year_month !~ '^\d{4}-\d{2}$' then
+    raise exception 'Formato inválido para p_year_month (esperado YYYY-MM).';
+  end if;
+
+  v_year := split_part(p_year_month, '-', 1)::integer;
+  v_month := split_part(p_year_month, '-', 2)::integer;
+  v_month_start := make_date(v_year, v_month, 1);
+  v_month_end := (v_month_start + interval '1 month' - interval '1 day')::date;
+
+  if v_month >= 9 then
+    v_sy_start := make_date(v_year, 9, 1);
+    v_sy_end := make_date(v_year + 1, 8, 31);
+  else
+    v_sy_start := make_date(v_year - 1, 9, 1);
+    v_sy_end := make_date(v_year, 8, 31);
+  end if;
+
+  return query
+  select
+    p.id as user_id,
+    p.display_name,
+    p.is_pioneer,
+    p.annual_goal_minutes,
+    coalesce(
+      (
+        select sum(te.duration_minutes)::integer
+        from public.time_entries te
+        where te.user_id = p.id
+          and te.entry_date >= v_month_start
+          and te.entry_date <= v_month_end
+      ),
+      0
+    ) as month_minutes,
+    coalesce(
+      (
+        select sum(te.duration_minutes)::integer
+        from public.time_entries te
+        where te.user_id = p.id
+          and te.entry_date >= v_sy_start
+          and te.entry_date <= v_month_end
+          and te.entry_date <= v_sy_end
+      ),
+      0
+    ) as service_year_minutes
+  from public.profiles p
+  order by p.created_at asc;
+end;
+$$;
+
+revoke all on function public.get_couple_progress(text) from public;
+grant execute on function public.get_couple_progress(text) to authenticated;
+
+-- ============================================================================
 -- PERMISSÕES (GRANTs idempotentes para role authenticated)
 -- ============================================================================
 grant usage on schema public to authenticated;
@@ -352,10 +476,12 @@ grant select, insert, update, delete on
   public.students,
   public.student_visits,
   public.shepherd_families,
-  public.shepherd_visits
+  public.shepherd_visits,
+  public.group_report_checks
 to authenticated;
 
 grant execute on function public.is_elder() to authenticated;
+grant execute on function public.get_couple_progress(text) to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
 -- ============================================================================

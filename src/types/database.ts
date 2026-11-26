@@ -18,14 +18,30 @@ export interface ActiveTimer {
 
 export type TimeEntrySource = 'timer' | 'manual';
 
+export type TimeEntryCategory =
+  | 'convencional'
+  | 'cartas'
+  | 'testemunho_publico'
+  | 'ldc';
+
 export interface TimeEntry {
   id: string;
   user_id: string;
   entry_date: string;
   duration_minutes: number;
   source: TimeEntrySource;
+  category: TimeEntryCategory;
   notes: string;
   created_at: string;
+}
+
+export interface CoupleProgressRow {
+  user_id: string;
+  display_name: string;
+  is_pioneer: boolean;
+  annual_goal_minutes: number;
+  month_minutes: number;
+  service_year_minutes: number;
 }
 
 export interface MonthlySchedule {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Check, Clock, Minus, Plus, X } from 'lucide-react';
+import { TIME_ENTRY_CATEGORIES } from '../../lib/categories';
 import {
   formatDurationMs,
   formatMinutes,
@@ -11,10 +12,12 @@ import {
   expressiveFastSpatial,
   standardFastEffects,
 } from '../../lib/motion';
+import type { TimeEntryCategory } from '../../types/database';
 
 export interface FinishTimerConfirmPayload {
   entry_date: string;
   duration_minutes: number;
+  category: TimeEntryCategory;
   notes: string;
 }
 
@@ -34,6 +37,7 @@ export function FinishTimerSheet({
   const [hoursStr, setHoursStr] = useState('0');
   const [minutesStr, setMinutesStr] = useState('1');
   const [entryDate, setEntryDate] = useState(() => getLocalDateString());
+  const [category, setCategory] = useState<TimeEntryCategory>('convencional');
   const [notes, setNotes] = useState('');
   const [capturedMs, setCapturedMs] = useState(elapsedMs);
   const latestElapsedRef = useRef(elapsedMs);
@@ -48,6 +52,7 @@ export function FinishTimerSheet({
     setHoursStr(String(Math.floor(initialMinutes / 60)));
     setMinutesStr(String(initialMinutes % 60));
     setEntryDate(getLocalDateString());
+    setCategory('convencional');
     setNotes('');
   }, [open]);
 
@@ -108,6 +113,7 @@ export function FinishTimerSheet({
     onConfirm({
       entry_date: entryDate,
       duration_minutes: Math.max(1, totalMinutes),
+      category,
       notes: notes.trim(),
     });
   };
@@ -256,6 +262,35 @@ export function FinishTimerSheet({
                       <span>{Math.abs(item.delta)}m</span>
                     </motion.button>
                   ))}
+                </div>
+              </div>
+
+              {/* Modalidade (M3 Filter Chips) */}
+              <div className="space-y-2">
+                <span className="m3-label-large text-on-surface-variant block">
+                  Modalidade
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {TIME_ENTRY_CATEGORIES.map((item) => {
+                    const isSelected = category === item.value;
+                    return (
+                      <motion.button
+                        key={item.value}
+                        type="button"
+                        whileTap={{ scale: 0.94 }}
+                        transition={expressiveFastSpatial}
+                        onClick={() => setCategory(item.value)}
+                        className={`h-9 px-3.5 rounded-full m3-label-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? item.chipActiveClassName
+                            : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
+                        }`}
+                      >
+                        {isSelected && <Check size={13} strokeWidth={2.5} />}
+                        <span>{item.label}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
 
