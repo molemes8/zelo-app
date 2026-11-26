@@ -25,8 +25,16 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '',
   role text not null default 'publisher' check (role in ('elder', 'publisher')),
+  is_pioneer boolean not null default false,
+  annual_goal_minutes integer not null default 36000 check (annual_goal_minutes >= 0),
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists is_pioneer boolean not null default false;
+
+alter table public.profiles
+  add column if not exists annual_goal_minutes integer not null default 36000 check (annual_goal_minutes >= 0);
 
 -- Trigger automático ao criar usuário no Supabase Auth
 create or replace function public.handle_new_user()

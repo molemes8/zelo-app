@@ -25,10 +25,12 @@ import {
   ManualEntrySheet,
   type ManualEntrySavePayload,
 } from '../components/timer/ManualEntrySheet';
+import { useAuth } from '../contexts/AuthContext';
 import { usePersistentTimer } from '../hooks/usePersistentTimer';
 import {
   useMonthlySchedule,
   useMonthlyTimeEntries,
+  useServiceYearEntries,
   useTimeEntryMutations,
 } from '../hooks/useTimeEntries';
 import {
@@ -41,6 +43,12 @@ import {
   shiftYearMonth,
 } from '../lib/dateUtils';
 import {
+  computeMonthlyExpectedMinutes,
+  computeServiceYearSummary,
+  formatSignedMinutes,
+  getPaceFeedback,
+} from '../lib/paceFeedback';
+import {
   expressiveDefaultSpatial,
   expressiveFastSpatial,
   standardFastEffects,
@@ -48,6 +56,8 @@ import {
 import type { TimeEntry } from '../types/database';
 
 export function HomePage() {
+  const { profile } = useAuth();
+  const isPioneer = Boolean(profile?.is_pioneer);
   const currentYearMonth = getLocalYearMonth();
   const [selectedMonth, setSelectedMonth] = useState(currentYearMonth);
 
@@ -61,8 +71,8 @@ export function HomePage() {
   } = usePersistentTimer();
 
   const { data: entries = [] } = useMonthlyTimeEntries(selectedMonth);
-
   const { data: schedule } = useMonthlySchedule(selectedMonth);
+  const { data: serviceYearEntries = [] } = useServiceYearEntries(selectedMonth);
   const { addEntry, updateEntry, deleteEntry } = useTimeEntryMutations();
 
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -107,6 +117,19 @@ export function HomePage() {
         ? Math.ceil(remainingMinutes / remainingPlannedDays)
         : 0;
 
+    const expectedMinutes = computeMonthlyExpectedMinutes(
+      selectedMonth,
+      goalMinutes,
+      schedule.planned_dates ?? [],
+    );
+    const balanceMinutes = totalMonthMinutes - expectedMinutes;
+    const feedback = getPaceFeedback(
+      balanceMinutes,
+      totalMonthMinutes,
+      goalMinutes,
+      'month',
+    );
+
     return {
       goalMinutes,
       remainingMinutes,
@@ -116,8 +139,19 @@ export function HomePage() {
       remainingPlannedDays,
       isOnlyToday,
       pacePerDayMinutes,
+      balanceMinutes,
+      feedback,
     };
-  }, [schedule, totalMonthMinutes]);
+  }, [schedule, totalMonthMinutes, selectedMonth]);
+
+  const serviceYearSummary = useMemo(() => {
+    if (!isPioneer) return null;
+    return computeServiceYearSummary(
+      serviceYearEntries,
+      selectedMonth,
+      profile?.annual_goal_minutes ?? 36000,
+    );
+  }, [isPioneer, serviceYearEntries, selectedMonth, profile?.annual_goal_minutes]);
 
   const defaultManualDate =
     selectedMonth === currentYearMonth
@@ -577,6 +611,21 @@ export function HomePage() {
                     }`}
                   />
                 </div>
+
+                {/* Micro-feedback chip do mês */}
+                <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full m3-label-small tabular-nums ${goalStats.feedback.badgeClassName}`}
+                  >
+                    {goalStats.feedback.level === 'goal_reached' ||
+                    goalStats.feedback.level === 'on_track'
+                      ? goalStats.feedback.label
+                      : `${goalStats.feedback.label} · ${formatSignedMinutes(goalStats.balanceMinutes)}`}
+                  </span>
+                  <span className="m3-body-small text-on-surface-variant truncate">
+                    {goalStats.feedback.message}
+                  </span>
+                </div>
               </div>
 
               {/* Pace Highlight Card */}
@@ -670,6 +719,99 @@ export function HomePage() {
             </Link>
           )}
         </section>
+
+        {/* 3. Card Compacto Ano de Serviço (Pioneiro Regular) */}
+        {serviceYearSummary && (
+          <section
+            aria-label={`Ano de Serviço ${serviceYearSummary.range.label}`}
+            className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="m3-title-medium text-on-surface">
+                Ano de Serviço {serviceYearSummary.range.label}
+              </h2>
+              <span
+                className={`px-2.5 py-0.5 rounded-full m3-label-small shrink-0 ${serviceYearSummary.feedback.badgeClassName}`}
+              >
+                {serviceYearSummary.feedback.label}
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="m3-title-small text-on-surface">
+                  {formatMinutes(serviceYearSummary.totalServiceYearMinutes)}
+                  <span className="m3-body-small text-on-surface-variant font-normal">
+                    {' '}
+                    / {formatMinutes(serviceYearSummary.annualGoalMinutes)}
+                  </span>
+                </span>
+                <span className="m3-label-medium text-primary">
+                  {serviceYearSummary.progressPercent}%
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-valuenow={serviceYearSummary.progressPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Progresso do ano de serviço"
+                className="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden"
+              >
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${serviceYearSummary.progressPercent}%` }}
+                  transition={expressiveDefaultSpatial}
+                  className={`h-full rounded-full ${
+                    serviceYearSummary.feedback.level === 'goal_reached'
+                      ? 'bg-emerald-500'
+                      : 'bg-tertiary'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <div className="rounded-2xl bg-surface-container px-3.5 py-2.5 space-y-0.5">
+                <span className="m3-label-small text-on-surface-variant block">
+                  Saldo no ritmo
+                </span>
+                <span className="m3-title-small tabular-nums text-on-surface block">
+                  {formatSignedMinutes(serviceYearSummary.annualBalanceMinutes)}
+                </span>
+                {serviceYearSummary.range.monthIndex > 0 &&
+                  serviceYearSummary.closedMonthsCarryover !== 0 && (
+                    <span className="m3-body-small text-on-surface-variant tabular-nums block truncate">
+                      Meses anteriores:{' '}
+                      {formatSignedMinutes(
+                        serviceYearSummary.closedMonthsCarryover,
+                      )}
+                    </span>
+                  )}
+              </div>
+
+              <div className="rounded-2xl bg-surface-container px-3.5 py-2.5 space-y-0.5">
+                <span className="m3-label-small text-on-surface-variant block">
+                  Restante no ano
+                </span>
+                <span className="m3-title-small tabular-nums text-on-surface block">
+                  {formatMinutes(serviceYearSummary.remainingForAnnualGoal)}
+                </span>
+                {serviceYearSummary.remainingForAnnualGoal > 0 &&
+                  serviceYearSummary.remainingMonthsAfterCurrent > 0 && (
+                    <span className="m3-body-small text-on-surface-variant tabular-nums block truncate">
+                      ~
+                      {formatMinutes(
+                        serviceYearSummary.suggestedMonthlyAvgRemaining,
+                      )}
+                      /mês
+                    </span>
+                  )}
+              </div>
+            </div>
+          </section>
+        )}
       </motion.div>
 
       {/* Bottom Sheets */}

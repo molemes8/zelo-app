@@ -1,12 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { getMonthDateRange, getYearMonthFromDate } from '../lib/dateUtils';
+import {
+  getMonthDateRange,
+  getServiceYearRange,
+  getYearMonthFromDate,
+} from '../lib/dateUtils';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   MonthlySchedule,
   TimeEntry,
   TimeEntrySource,
 } from '../types/database';
+
+export interface ServiceYearEntry {
+  id: string;
+  entry_date: string;
+  duration_minutes: number;
+}
 
 export function timeEntriesQueryKey(userId: string | undefined, yearMonth: string) {
   return ['time_entries', userId, yearMonth] as const;
@@ -17,6 +27,13 @@ export function monthlyScheduleQueryKey(
   yearMonth: string,
 ) {
   return ['monthly_schedule', userId, yearMonth] as const;
+}
+
+export function serviceYearEntriesQueryKey(
+  userId: string | undefined,
+  serviceYearLabel: string,
+) {
+  return ['service_year_entries', userId, serviceYearLabel] as const;
 }
 
 function sortTimeEntries(entries: TimeEntry[]): TimeEntry[] {
@@ -75,6 +92,33 @@ export function useMonthlySchedule(yearMonth: string) {
       }
 
       return (data as MonthlySchedule | null) ?? null;
+    },
+  });
+}
+
+export function useServiceYearEntries(yearMonth: string) {
+  const { user, profile } = useAuth();
+  const userId = user?.id;
+  const isPioneer = Boolean(profile?.is_pioneer);
+  const isValidMonth = /^\d{4}-\d{2}$/.test(yearMonth);
+  const range = isValidMonth ? getServiceYearRange(yearMonth) : null;
+
+  return useQuery<ServiceYearEntry[]>({
+    queryKey: serviceYearEntriesQueryKey(userId, range?.label ?? ''),
+    enabled: Boolean(userId && isPioneer && isSupabaseConfigured && range),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('time_entries')
+        .select('id, entry_date, duration_minutes')
+        .eq('user_id', userId!)
+        .gte('entry_date', range!.startDate)
+        .lte('entry_date', range!.endDate);
+
+      if (error) {
+        throw error;
+      }
+
+      return (data ?? []) as ServiceYearEntry[];
     },
   });
 }
@@ -180,6 +224,9 @@ export function useTimeEntryMutations() {
       if (!context) return;
       void queryClient.invalidateQueries({
         queryKey: timeEntriesQueryKey(userId, context.targetMonth),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['service_year_entries', userId],
       });
     },
   });
@@ -293,6 +340,9 @@ export function useTimeEntryMutations() {
           queryKey: timeEntriesQueryKey(userId, context.nextMonth),
         });
       }
+      void queryClient.invalidateQueries({
+        queryKey: ['service_year_entries', userId],
+      });
     },
   });
 
@@ -336,6 +386,9 @@ export function useTimeEntryMutations() {
       if (!context) return;
       void queryClient.invalidateQueries({
         queryKey: timeEntriesQueryKey(userId, context.targetMonth),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['service_year_entries', userId],
       });
     },
   });

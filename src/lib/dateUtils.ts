@@ -263,4 +263,37 @@ export function addMonthsToLocalDate(dateStr: string, months: number): string {
   return `${targetYear}-${pad2(targetMonth + 1)}-${pad2(clampedDay)}`;
 }
 
+export interface ServiceYearRange {
+  label: string;
+  startDate: string;
+  endDate: string;
+  monthIndex: number;
+}
+
+/**
+ * Returns the Regular Pioneer Service Year (Sep–Aug) for a local YYYY-MM string.
+ * monthIndex: 0 = Sep, 1 = Oct, ..., 11 = Aug.
+ */
+export function getServiceYearRange(yearMonth: string): ServiceYearRange {
+  const [yearStr, monthStr] = yearMonth.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+
+  if (month >= 9) {
+    return {
+      label: `${year}/${year + 1}`,
+      startDate: `${year}-09-01`,
+      endDate: `${year + 1}-08-31`,
+      monthIndex: month - 9,
+    };
+  }
+
+  return {
+    label: `${year - 1}/${year}`,
+    startDate: `${year - 1}-09-01`,
+    endDate: `${year}-08-31`,
+    monthIndex: month + 3,
+  };
+}
+
 

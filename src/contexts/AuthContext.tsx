@@ -27,7 +27,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 async function fetchUserProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, role, created_at')
+    .select('id, display_name, role, is_pioneer, annual_goal_minutes, created_at')
     .eq('id', userId)
     .single();
 
@@ -35,7 +35,18 @@ async function fetchUserProfile(userId: string): Promise<Profile> {
     throw error;
   }
 
-  return data as Profile;
+  const row = data as Partial<Profile>;
+  return {
+    id: row.id ?? userId,
+    display_name: row.display_name ?? '',
+    role: row.role === 'elder' ? 'elder' : 'publisher',
+    is_pioneer: Boolean(row.is_pioneer),
+    annual_goal_minutes:
+      typeof row.annual_goal_minutes === 'number' && row.annual_goal_minutes > 0
+        ? row.annual_goal_minutes
+        : 36000,
+    created_at: row.created_at ?? '',
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

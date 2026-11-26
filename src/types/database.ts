@@ -4,6 +4,8 @@ export interface Profile {
   id: string;
   display_name: string;
   role: UserRole;
+  is_pioneer: boolean;
+  annual_goal_minutes: number;
   created_at: string;
 }
 

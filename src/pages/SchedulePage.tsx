@@ -12,11 +12,13 @@ import {
   Target,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import {
   useClearMonthlySchedule,
   useMonthlySchedule,
   useMonthlyTimeEntries,
   useSaveMonthlySchedule,
+  useServiceYearEntries,
 } from '../hooks/useTimeEntries';
 import {
   formatMinutes,
@@ -28,6 +30,10 @@ import {
   parseLocalDateString,
   shiftYearMonth,
 } from '../lib/dateUtils';
+import {
+  computeServiceYearSummary,
+  formatSignedMinutes,
+} from '../lib/paceFeedback';
 import {
   expressiveDefaultSpatial,
   expressiveFastSpatial,
@@ -60,6 +66,8 @@ function areStringArraysEqual(a: string[], b: string[]): boolean {
 }
 
 export function SchedulePage() {
+  const { profile } = useAuth();
+  const isPioneer = Boolean(profile?.is_pioneer);
   const currentYearMonth = getLocalYearMonth();
   const todayStr = getLocalDateString();
 
@@ -70,6 +78,7 @@ export function SchedulePage() {
     useMonthlySchedule(selectedMonth);
   const { data: prevSchedule } = useMonthlySchedule(previousMonth);
   const { data: entries = [] } = useMonthlyTimeEntries(selectedMonth);
+  const { data: serviceYearEntries = [] } = useServiceYearEntries(selectedMonth);
 
   const saveSchedule = useSaveMonthlySchedule();
   const clearSchedule = useClearMonthlySchedule();
@@ -130,6 +139,30 @@ export function SchedulePage() {
     () => entries.reduce((sum, entry) => sum + entry.duration_minutes, 0),
     [entries],
   );
+
+  const pioneerCarryover = useMemo(() => {
+    if (!isPioneer) return null;
+    const summary = computeServiceYearSummary(
+      serviceYearEntries,
+      selectedMonth,
+      profile?.annual_goal_minutes ?? 36000,
+    );
+    if (summary.closedMonthsCarryover >= 0) return null;
+
+    const compensatedHours = Math.ceil(
+      (summary.monthlyAverage + Math.abs(summary.closedMonthsCarryover)) / 60,
+    );
+
+    return {
+      carryoverMinutes: summary.closedMonthsCarryover,
+      compensatedHours,
+    };
+  }, [
+    isPioneer,
+    serviceYearEntries,
+    selectedMonth,
+    profile?.annual_goal_minutes,
+  ]);
 
   const parsedGoalHours = Math.max(
     0,
@@ -408,6 +441,34 @@ export function SchedulePage() {
               </div>
             </div>
           </div>
+
+          {/* Pioneer negative carryover hint */}
+          {pioneerCarryover && (
+            <div className="rounded-2xl bg-amber-500/12 dark:bg-amber-400/15 border border-amber-500/25 px-3.5 py-3 flex items-center justify-between gap-3">
+              <p className="m3-body-small text-on-surface tabular-nums">
+                Saldo herdado no ano de serviço:{' '}
+                <strong className="font-semibold">
+                  {formatSignedMinutes(pioneerCarryover.carryoverMinutes)}
+                </strong>
+                . Para compensar neste mês, a meta ajustada seria{' '}
+                <strong className="font-semibold">
+                  {pioneerCarryover.compensatedHours}h
+                </strong>
+                .
+              </p>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={expressiveFastSpatial}
+                onClick={() =>
+                  setGoalHoursStr(String(pioneerCarryover.compensatedHours))
+                }
+                className="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface m3-label-small shrink-0 border border-outline-variant/40 hover:bg-surface-container transition-colors cursor-pointer"
+              >
+                Aplicar {pioneerCarryover.compensatedHours}h
+              </motion.button>
+            </div>
+          )}
 
           {/* M3 Filter Chips + Custom Hours Input */}
           <div className="flex items-center gap-2 flex-wrap">
