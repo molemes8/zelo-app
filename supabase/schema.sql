@@ -1,0 +1,359 @@
+-- ============================================================================
+-- Zelo PWA — Supabase Schema & Strict Row Level Security (Idempotent)
+-- ============================================================================
+
+-- Extensão necessária para gen_random_uuid() em versões antigas do Postgres
+create extension if not exists pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- Função utilitária de atualização automática de updated_at
+-- ----------------------------------------------------------------------------
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ============================================================================
+-- 1. PROFILES
+-- ============================================================================
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null default '',
+  role text not null default 'publisher' check (role in ('elder', 'publisher')),
+  created_at timestamptz not null default now()
+);
+
+-- Trigger automático ao criar usuário no Supabase Auth
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name, role)
+  values (
+    new.id,
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
+      split_part(coalesce(new.email, 'Usuário'), '@', 1)
+    ),
+    'publisher'
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Impedir que o próprio usuário altere sua coluna role via API autenticada
+-- (Alterações administrativas via SQL Editor / service_role possuem auth.uid() IS NULL)
+create or replace function public.prevent_profile_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null and new.role is distinct from old.role then
+    raise exception 'Não é permitido alterar a função (role) do próprio perfil.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_profiles_prevent_role_change on public.profiles;
+create trigger trg_profiles_prevent_role_change
+  before update on public.profiles
+  for each row execute function public.prevent_profile_role_change();
+
+-- ============================================================================
+-- 2. ACTIVE TIMERS
+-- ============================================================================
+create table if not exists public.active_timers (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  started_at timestamptz null,
+  accumulated_ms bigint not null default 0 check (accumulated_ms >= 0),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_active_timers_updated_at on public.active_timers;
+create trigger trg_active_timers_updated_at
+  before update on public.active_timers
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 3. TIME ENTRIES
+-- ============================================================================
+create table if not exists public.time_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  entry_date date not null,
+  duration_minutes integer not null check (duration_minutes > 0),
+  source text not null check (source in ('timer', 'manual')),
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_time_entries_user_date
+  on public.time_entries (user_id, entry_date);
+
+-- ============================================================================
+-- 4. MONTHLY SCHEDULES
+-- ============================================================================
+create table if not exists public.monthly_schedules (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  year_month text not null check (year_month ~ '^\d{4}-\d{2}$'),
+  goal_minutes integer not null default 0 check (goal_minutes >= 0),
+  planned_dates date[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  constraint uq_monthly_schedules_user_month unique (user_id, year_month)
+);
+
+drop trigger if exists trg_monthly_schedules_updated_at on public.monthly_schedules;
+create trigger trg_monthly_schedules_updated_at
+  before update on public.monthly_schedules
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 5. STUDENTS
+-- ============================================================================
+create table if not exists public.students (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  name text not null,
+  phone text not null default '',
+  address text not null default '',
+  publication text not null default '',
+  current_lesson text not null default '',
+  next_visit_date date null,
+  last_visit_date date null,
+  status text not null default 'active' check (status in ('active', 'paused', 'archived')),
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_students_user_status
+  on public.students (user_id, status);
+
+-- ============================================================================
+-- 6. STUDENT VISITS
+-- ============================================================================
+create table if not exists public.student_visits (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  visit_date date not null,
+  summary text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_student_visits_student_date
+  on public.student_visits (student_id, visit_date desc);
+
+-- ============================================================================
+-- 7. SHEPHERD FAMILIES (Exclusivo role = 'elder')
+-- ============================================================================
+create table if not exists public.shepherd_families (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  family_name text not null,
+  members_names text not null default '',
+  phone text not null default '',
+  address text not null default '',
+  priority text not null default 'normal' check (priority in ('normal', 'attention', 'urgent')),
+  last_visit_date date null,
+  next_visit_date date null,
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_shepherd_families_owner_priority
+  on public.shepherd_families (owner_id, priority);
+
+-- ============================================================================
+-- 8. SHEPHERD VISITS (Exclusivo role = 'elder')
+-- ============================================================================
+create table if not exists public.shepherd_visits (
+  id uuid primary key default gen_random_uuid(),
+  family_id uuid not null references public.shepherd_families (id) on delete cascade,
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  visit_date date not null,
+  companion text not null default '',
+  summary text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_shepherd_visits_family_date
+  on public.shepherd_visits (family_id, visit_date desc);
+
+-- ============================================================================
+-- HELPER FUNCTION: public.is_elder()
+-- ============================================================================
+create or replace function public.is_elder()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'elder'
+  );
+$$;
+
+revoke all on function public.is_elder() from public;
+grant execute on function public.is_elder() to authenticated;
+
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) EM TODAS AS TABELAS
+-- ============================================================================
+alter table public.profiles enable row level security;
+alter table public.active_timers enable row level security;
+alter table public.time_entries enable row level security;
+alter table public.monthly_schedules enable row level security;
+alter table public.students enable row level security;
+alter table public.student_visits enable row level security;
+alter table public.shepherd_families enable row level security;
+alter table public.shepherd_visits enable row level security;
+
+-- 1. Policies: profiles (somente o próprio usuário; role imutável)
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own"
+  on public.profiles
+  for select
+  to authenticated
+  using (id = auth.uid());
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+  on public.profiles
+  for update
+  to authenticated
+  using (id = auth.uid())
+  with check (
+    id = auth.uid()
+    and role = (select p.role from public.profiles p where p.id = auth.uid())
+  );
+
+-- 2. Policies: active_timers
+drop policy if exists "active_timers_all_own" on public.active_timers;
+create policy "active_timers_all_own"
+  on public.active_timers
+  for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- 3. Policies: time_entries
+drop policy if exists "time_entries_all_own" on public.time_entries;
+create policy "time_entries_all_own"
+  on public.time_entries
+  for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- 4. Policies: monthly_schedules
+drop policy if exists "monthly_schedules_all_own" on public.monthly_schedules;
+create policy "monthly_schedules_all_own"
+  on public.monthly_schedules
+  for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- 5. Policies: students
+drop policy if exists "students_all_own" on public.students;
+create policy "students_all_own"
+  on public.students
+  for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- 6. Policies: student_visits
+drop policy if exists "student_visits_all_own" on public.student_visits;
+create policy "student_visits_all_own"
+  on public.student_visits
+  for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1
+      from public.students s
+      where s.id = student_id
+        and s.user_id = auth.uid()
+    )
+  );
+
+-- 7. Policies: shepherd_families (owner_id = auth.uid() AND public.is_elder())
+drop policy if exists "shepherd_families_elder_own" on public.shepherd_families;
+create policy "shepherd_families_elder_own"
+  on public.shepherd_families
+  for all
+  to authenticated
+  using (owner_id = auth.uid() and public.is_elder())
+  with check (owner_id = auth.uid() and public.is_elder());
+
+-- 8. Policies: shepherd_visits (owner_id = auth.uid() AND public.is_elder())
+drop policy if exists "shepherd_visits_elder_own" on public.shepherd_visits;
+create policy "shepherd_visits_elder_own"
+  on public.shepherd_visits
+  for all
+  to authenticated
+  using (owner_id = auth.uid() and public.is_elder())
+  with check (
+    owner_id = auth.uid()
+    and public.is_elder()
+    and exists (
+      select 1
+      from public.shepherd_families f
+      where f.id = family_id
+        and f.owner_id = auth.uid()
+    )
+  );
+
+-- ============================================================================
+-- PERMISSÕES (GRANTs idempotentes para role authenticated)
+-- ============================================================================
+grant usage on schema public to authenticated;
+
+grant select, update on public.profiles to authenticated;
+
+grant select, insert, update, delete on
+  public.active_timers,
+  public.time_entries,
+  public.monthly_schedules,
+  public.students,
+  public.student_visits,
+  public.shepherd_families,
+  public.shepherd_visits
+to authenticated;
+
+grant execute on function public.is_elder() to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+-- ============================================================================
+-- DICA DE ADMINISTRAÇÃO (executar manualmente apenas via SQL Editor):
+-- Para promover um dos 2 usuários para 'elder', rode:
+--   update public.profiles
+--      set role = 'elder', display_name = 'Nome'
+--    where id = 'd3bc86ef-62a7-488a-8575-f3fcdef9ca5e';
+-- ============================================================================

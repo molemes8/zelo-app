@@ -1,0 +1,88 @@
+export type UserRole = 'elder' | 'publisher';
+
+export interface Profile {
+  id: string;
+  display_name: string;
+  role: UserRole;
+  created_at: string;
+}
+
+export interface ActiveTimer {
+  user_id: string;
+  started_at: string | null;
+  accumulated_ms: number;
+  updated_at: string;
+}
+
+export type TimeEntrySource = 'timer' | 'manual';
+
+export interface TimeEntry {
+  id: string;
+  user_id: string;
+  entry_date: string;
+  duration_minutes: number;
+  source: TimeEntrySource;
+  notes: string;
+  created_at: string;
+}
+
+export interface MonthlySchedule {
+  id: string;
+  user_id: string;
+  year_month: string;
+  goal_minutes: number;
+  planned_dates: string[];
+  updated_at: string;
+}
+
+export type StudentStatus = 'active' | 'paused' | 'archived';
+
+export interface Student {
+  id: string;
+  user_id: string;
+  name: string;
+  phone: string;
+  address: string;
+  publication: string;
+  current_lesson: string;
+  next_visit_date: string | null;
+  last_visit_date: string | null;
+  status: StudentStatus;
+  notes: string;
+  created_at: string;
+}
+
+export interface StudentVisit {
+  id: string;
+  student_id: string;
+  user_id: string;
+  visit_date: string;
+  summary: string;
+  created_at: string;
+}
+
+export type ShepherdPriority = 'normal' | 'attention' | 'urgent';
+
+export interface ShepherdFamily {
+  id: string;
+  owner_id: string;
+  family_name: string;
+  members_names: string;
+  phone: string;
+  address: string;
+  priority: ShepherdPriority;
+  last_visit_date: string | null;
+  next_visit_date: string | null;
+  notes: string;
+  created_at: string;
+}
+
+export interface ShepherdVisit {
+  id: string;
+  family_id: string;
+  owner_id: string;
+  visit_date: string;
+  companion: string;
+  summary: string;
+  created_at: string;
+}
