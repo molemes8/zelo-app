@@ -10,6 +10,7 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
+import { ZeloLogo } from '../components/common/ZeloLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -95,9 +96,7 @@ export function LoginPage() {
         className="w-full max-w-md mx-auto my-auto"
       >
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 h-16 w-16 rounded-[22px] bg-primary text-on-primary flex items-center justify-center shadow-sm">
-            <span className="m3-headline-large tracking-tight">Z</span>
-          </div>
+          <ZeloLogo size="lg" className="mx-auto mb-4 shadow-sm" />
           <h1 className="m3-headline-large text-on-surface">Zelo</h1>
           <p className="m3-body-medium text-on-surface-variant mt-1">
             Acesso exclusivo para controle pessoal de pregação

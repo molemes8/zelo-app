@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
+import { addMonthsToLocalDate } from '../lib/dateUtils';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   ShepherdFamily,
@@ -102,8 +103,6 @@ export function useShepherdVisits(familyId: string | null | undefined) {
 export interface ShepherdFamilyFormInput {
   family_name: string;
   members_names: string;
-  phone: string;
-  address: string;
   priority: ShepherdPriority;
   next_visit_date: string | null;
   notes: string;
@@ -133,8 +132,8 @@ export function useShepherdFamilyMutations() {
           owner_id: userId,
           family_name: input.family_name.trim(),
           members_names: input.members_names.trim(),
-          phone: input.phone.trim(),
-          address: input.address.trim(),
+          phone: '',
+          address: '',
           priority: input.priority,
           next_visit_date: input.next_visit_date || null,
           notes: input.notes.trim(),
@@ -160,8 +159,8 @@ export function useShepherdFamilyMutations() {
         owner_id: userId ?? '',
         family_name: input.family_name.trim(),
         members_names: input.members_names.trim(),
-        phone: input.phone.trim(),
-        address: input.address.trim(),
+        phone: '',
+        address: '',
         priority: input.priority,
         last_visit_date: null,
         next_visit_date: input.next_visit_date || null,
@@ -211,8 +210,8 @@ export function useShepherdFamilyMutations() {
         .update({
           family_name: input.family_name.trim(),
           members_names: input.members_names.trim(),
-          phone: input.phone.trim(),
-          address: input.address.trim(),
+          phone: '',
+          address: '',
           priority: input.priority,
           next_visit_date: input.next_visit_date || null,
           notes: input.notes.trim(),
@@ -242,8 +241,8 @@ export function useShepherdFamilyMutations() {
                 ...family,
                 family_name: input.family_name.trim(),
                 members_names: input.members_names.trim(),
-                phone: input.phone.trim(),
-                address: input.address.trim(),
+                phone: '',
+                address: '',
                 priority: input.priority,
                 next_visit_date: input.next_visit_date || null,
                 notes: input.notes.trim(),
@@ -330,7 +329,7 @@ export interface RecordShepherdVisitInput {
   visit_date: string;
   companion: string;
   summary: string;
-  next_visit_date: string | null;
+  next_visit_date?: string | null;
 }
 
 export interface UpdateShepherdVisitInput {
@@ -391,11 +390,14 @@ export function useShepherdVisitMutations() {
           ? (latestRows[0] as { visit_date: string }).visit_date
           : input.visit_date;
 
+      const resolvedNextVisitDate =
+        input.next_visit_date || addMonthsToLocalDate(input.visit_date, 8);
+
       const { data: familyData, error: familyError } = await supabase
         .from('shepherd_families')
         .update({
           last_visit_date: latestVisitDate,
-          next_visit_date: input.next_visit_date || null,
+          next_visit_date: resolvedNextVisitDate,
         })
         .eq('id', input.familyId)
         .eq('owner_id', userId)
@@ -441,6 +443,9 @@ export function useShepherdVisitMutations() {
       ]);
       queryClient.setQueryData<ShepherdVisit[]>(vKey, nextVisits);
 
+      const resolvedNextVisitDate =
+        input.next_visit_date || addMonthsToLocalDate(input.visit_date, 8);
+
       queryClient.setQueryData<ShepherdFamily[]>(fKey, (old = []) =>
         old.map((family) => {
           if (family.id !== input.familyId) return family;
@@ -451,7 +456,7 @@ export function useShepherdVisitMutations() {
           return {
             ...family,
             last_visit_date: nextLastVisit,
-            next_visit_date: input.next_visit_date || null,
+            next_visit_date: resolvedNextVisitDate,
           };
         }),
       );
@@ -536,10 +541,16 @@ export function useShepherdVisitMutations() {
         latestRows && latestRows.length > 0
           ? (latestRows[0] as { visit_date: string }).visit_date
           : null;
+      const nextVisitDate = latestVisitDate
+        ? addMonthsToLocalDate(latestVisitDate, 8)
+        : null;
 
       await supabase
         .from('shepherd_families')
-        .update({ last_visit_date: latestVisitDate })
+        .update({
+          last_visit_date: latestVisitDate,
+          next_visit_date: nextVisitDate,
+        })
         .eq('id', input.familyId)
         .eq('owner_id', userId);
 
@@ -572,9 +583,12 @@ export function useShepherdVisitMutations() {
       queryClient.setQueryData<ShepherdVisit[]>(vKey, nextVisits);
 
       const latestDate = getLatestVisitDate(nextVisits);
+      const nextDate = latestDate ? addMonthsToLocalDate(latestDate, 8) : null;
       queryClient.setQueryData<ShepherdFamily[]>(fKey, (old = []) =>
         old.map((f) =>
-          f.id === input.familyId ? { ...f, last_visit_date: latestDate } : f,
+          f.id === input.familyId
+            ? { ...f, last_visit_date: latestDate, next_visit_date: nextDate }
+            : f,
         ),
       );
 
@@ -629,10 +643,16 @@ export function useShepherdVisitMutations() {
         latestRows && latestRows.length > 0
           ? (latestRows[0] as { visit_date: string }).visit_date
           : null;
+      const nextVisitDate = latestVisitDate
+        ? addMonthsToLocalDate(latestVisitDate, 8)
+        : null;
 
       await supabase
         .from('shepherd_families')
-        .update({ last_visit_date: latestVisitDate })
+        .update({
+          last_visit_date: latestVisitDate,
+          next_visit_date: nextVisitDate,
+        })
         .eq('id', input.familyId)
         .eq('owner_id', userId);
     },
@@ -652,9 +672,12 @@ export function useShepherdVisitMutations() {
       queryClient.setQueryData<ShepherdVisit[]>(vKey, nextVisits);
 
       const latestDate = getLatestVisitDate(nextVisits);
+      const nextDate = latestDate ? addMonthsToLocalDate(latestDate, 8) : null;
       queryClient.setQueryData<ShepherdFamily[]>(fKey, (old = []) =>
         old.map((f) =>
-          f.id === input.familyId ? { ...f, last_visit_date: latestDate } : f,
+          f.id === input.familyId
+            ? { ...f, last_visit_date: latestDate, next_visit_date: nextDate }
+            : f,
         ),
       );
 

@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { ZeloLogo } from '../common/ZeloLogo';
 import { useTheme } from '../../contexts/ThemeContext';
 import { expressiveFastSpatial } from '../../lib/motion';
 
@@ -56,9 +57,7 @@ export function AppShell() {
       <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 pt-safe">
         <div className="max-w-lg mx-auto h-16 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
-              <span className="m3-title-large">Z</span>
-            </div>
+            <ZeloLogo size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="m3-title-medium text-on-surface truncate">
@@ -109,16 +108,16 @@ export function AppShell() {
       </header>
 
       {/* Conteúdo Principal com folga para a M3 Navigation Bar inferior */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-28">
+      <main className="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+108px)]">
         <Outlet />
       </main>
 
-      {/* M3 Bottom Navigation Bar fixa */}
+      {/* M3 Expressive Floating Navigation Dock */}
       <nav
         aria-label="Navegação principal"
-        className="fixed bottom-0 inset-x-0 z-40 bg-surface-container border-t border-outline-variant/30 nav-pb-safe"
+        className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[420px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] rounded-full bg-[var(--md-sys-color-surface-container-high)]/90 backdrop-blur-xl border border-[var(--md-sys-color-outline-variant)]/50 shadow-[0_8px_28px_rgba(0,0,0,0.16)] p-1.5"
       >
-        <div className="max-w-lg mx-auto px-2 pt-2 flex items-center justify-around">
+        <div className="flex items-center justify-between gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -131,30 +130,29 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                className="flex-1 flex flex-col items-center justify-center gap-1 py-1 select-none"
+                aria-label={item.label}
+                className="relative flex-1 min-w-0 h-[52px] rounded-full flex flex-col items-center justify-center gap-0.5 select-none"
               >
-                <div className="relative w-16 h-8 flex items-center justify-center">
-                  {isActive && (
-                    <motion.span
-                      layoutId="m3-nav-pill"
-                      transition={expressiveFastSpatial}
-                      className="absolute inset-0 rounded-full bg-secondary-container"
-                    />
-                  )}
-                  <Icon
-                    size={21}
-                    strokeWidth={isActive ? 2.4 : 2}
-                    className={`relative z-10 transition-colors ${
-                      isActive
-                        ? 'text-on-secondary-container'
-                        : 'text-on-surface-variant'
-                    }`}
+                {isActive && (
+                  <motion.span
+                    layoutId="active-nav-pill"
+                    transition={expressiveFastSpatial}
+                    className="absolute inset-0 rounded-full bg-secondary-container"
                   />
-                </div>
-                <span
-                  className={`m3-label-medium transition-colors ${
+                )}
+                <Icon
+                  size={20}
+                  strokeWidth={isActive ? 2.4 : 2}
+                  className={`relative z-10 transition-colors ${
                     isActive
-                      ? 'text-on-surface font-semibold'
+                      ? 'text-on-secondary-container'
+                      : 'text-on-surface-variant'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 m3-label-small leading-none truncate max-w-full px-1 transition-colors ${
+                    isActive
+                      ? 'text-on-secondary-container'
                       : 'text-on-surface-variant'
                   }`}
                 >

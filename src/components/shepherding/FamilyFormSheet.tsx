@@ -1,15 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  Calendar,
-  Check,
-  Home,
-  Lock,
-  MapPin,
-  Phone,
-  Users,
-  X,
-} from 'lucide-react';
+import { Calendar, Check, Home, Lock, Users, X } from 'lucide-react';
 import type { ShepherdFamilyFormInput } from '../../hooks/useShepherding';
 import {
   expressiveDefaultSpatial,
@@ -57,8 +48,6 @@ export function FamilyFormSheet({
 
   const [familyName, setFamilyName] = useState('');
   const [membersNames, setMembersNames] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
   const [priority, setPriority] = useState<ShepherdPriority>('normal');
   const [nextVisitDate, setNextVisitDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -69,16 +58,12 @@ export function FamilyFormSheet({
     if (family) {
       setFamilyName(family.family_name);
       setMembersNames(family.members_names ?? '');
-      setPhone(family.phone ?? '');
-      setAddress(family.address ?? '');
       setPriority(family.priority);
       setNextVisitDate(family.next_visit_date ?? '');
       setNotes(family.notes ?? '');
     } else {
       setFamilyName('');
       setMembersNames('');
-      setPhone('');
-      setAddress('');
       setPriority('normal');
       setNextVisitDate('');
       setNotes('');
@@ -113,8 +98,6 @@ export function FamilyFormSheet({
     onSave({
       family_name: familyName.trim(),
       members_names: membersNames.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
       priority,
       next_visit_date: nextVisitDate || null,
       notes: notes.trim(),
@@ -244,64 +227,30 @@ export function FamilyFormSheet({
                 </div>
               </div>
 
-              {/* Telefone & Próxima visita */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block space-y-1.5">
+              {/* Próxima visita (opcional) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
                   <span className="m3-label-large text-on-surface-variant flex items-center gap-1.5">
-                    <Phone size={15} />
-                    Telefone
+                    <Calendar size={15} />
+                    Próxima visita (opcional)
                   </span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="(00) 90000-0000"
-                    maxLength={30}
-                    className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-medium tabular-nums text-on-surface placeholder:text-on-surface-variant/60 border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
-                  />
-                </label>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="m3-label-large text-on-surface-variant flex items-center gap-1.5">
-                      <Calendar size={15} />
-                      Próxima visita
-                    </span>
-                    {nextVisitDate && (
-                      <button
-                        type="button"
-                        onClick={() => setNextVisitDate('')}
-                        className="m3-label-small text-primary cursor-pointer"
-                      >
-                        Limpar
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="date"
-                    value={nextVisitDate}
-                    onChange={(e) => setNextVisitDate(e.target.value)}
-                    className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-medium tabular-nums text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
-                  />
+                  {nextVisitDate && (
+                    <button
+                      type="button"
+                      onClick={() => setNextVisitDate('')}
+                      className="m3-label-small text-primary cursor-pointer"
+                    >
+                      Limpar
+                    </button>
+                  )}
                 </div>
-              </div>
-
-              {/* Endereço */}
-              <label className="block space-y-1.5">
-                <span className="m3-label-large text-on-surface-variant flex items-center gap-1.5">
-                  <MapPin size={15} />
-                  Endereço
-                </span>
                 <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Rua, número, bairro..."
-                  maxLength={180}
-                  className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-medium text-on-surface placeholder:text-on-surface-variant/60 border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
+                  type="date"
+                  value={nextVisitDate}
+                  onChange={(e) => setNextVisitDate(e.target.value)}
+                  className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-medium tabular-nums text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
                 />
-              </label>
+              </div>
 
               {/* Anotações privadas */}
               <label className="block space-y-1.5">

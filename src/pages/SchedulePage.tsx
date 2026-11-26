@@ -753,7 +753,7 @@ export function SchedulePage() {
       {/* M3 Floating Snackbar above Bottom Navigation Bar */}
       <AnimatePresence>
         {snackbar && (
-          <div className="fixed bottom-24 inset-x-0 z-50 px-4 pointer-events-none flex justify-center">
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-50 px-4 pointer-events-none flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

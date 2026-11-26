@@ -23,6 +23,7 @@ import {
   type ShepherdFamilyFormInput,
 } from '../hooks/useShepherding';
 import {
+  addMonthsToLocalDate,
   formatFriendlyDate,
   getDaysDiffLocal,
   getLocalDateString,
@@ -57,32 +58,42 @@ interface SnackbarState {
   tone: 'default' | 'error';
 }
 
+function needsShepherdVisit(family: ShepherdFamily, todayStr: string): boolean {
+  if (!family.last_visit_date) {
+    return true;
+  }
+  if (family.next_visit_date) {
+    return family.next_visit_date <= todayStr;
+  }
+  return addMonthsToLocalDate(family.last_visit_date, 8) <= todayStr;
+}
+
 function formatTimeSinceLastVisit(
   lastVisitDate: string | null,
   todayStr: string,
-): { label: string; isLongOverdue: boolean } {
+  isOverdue: boolean,
+): { label: string; isOverdue: boolean } {
   if (!lastVisitDate) {
-    return { label: 'Nunca visitada', isLongOverdue: true };
+    return { label: 'Nunca visitada', isOverdue: true };
   }
 
   const days = getDaysDiffLocal(lastVisitDate, todayStr);
-  const isLongOverdue = days >= 60;
 
   if (days <= 0) {
-    return { label: 'Visitada hoje', isLongOverdue: false };
+    return { label: 'Visitada hoje', isOverdue };
   }
   if (days === 1) {
-    return { label: 'Ontem', isLongOverdue: false };
+    return { label: 'Ontem', isOverdue };
   }
   if (days < 30) {
-    return { label: `Há ${days} dias`, isLongOverdue: false };
+    return { label: `Há ${days} dias`, isOverdue };
   }
 
   const months = Math.floor(days / 30);
   if (months === 1) {
-    return { label: 'Há 1 mês', isLongOverdue };
+    return { label: 'Há 1 mês', isOverdue };
   }
-  return { label: `Há ${months} meses`, isLongOverdue };
+  return { label: `Há ${months} meses`, isOverdue };
 }
 
 function getNextVisitBadge(
@@ -165,13 +176,10 @@ export function ShepherdingPage() {
     let scheduledCount = 0;
 
     for (const family of families) {
-      if (
-        !family.last_visit_date ||
-        getDaysDiffLocal(family.last_visit_date, todayStr) >= 60
-      ) {
+      if (needsShepherdVisit(family, todayStr)) {
         needsVisitCount += 1;
       }
-      if (family.next_visit_date && family.next_visit_date >= todayStr) {
+      if (family.next_visit_date && family.next_visit_date > todayStr) {
         scheduledCount += 1;
       }
     }
@@ -188,12 +196,9 @@ export function ShepherdingPage() {
 
     const filtered = families.filter((family) => {
       if (filterMode === 'needs_visit') {
-        const needs =
-          !family.last_visit_date ||
-          getDaysDiffLocal(family.last_visit_date, todayStr) >= 60;
-        if (!needs) return false;
+        if (!needsShepherdVisit(family, todayStr)) return false;
       } else if (filterMode === 'scheduled') {
-        if (!family.next_visit_date || family.next_visit_date < todayStr) {
+        if (!family.next_visit_date || family.next_visit_date <= todayStr) {
           return false;
         }
       } else if (filterMode === 'priority') {
@@ -205,8 +210,7 @@ export function ShepherdingPage() {
       if (!query) return true;
       return (
         family.family_name.toLowerCase().includes(query) ||
-        family.members_names.toLowerCase().includes(query) ||
-        family.address.toLowerCase().includes(query)
+        family.members_names.toLowerCase().includes(query)
       );
     });
 
@@ -360,8 +364,23 @@ export function ShepherdingPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={expressiveDefaultSpatial}
-        className="space-y-4 pb-20"
+        className="space-y-4"
       >
+        {/* Page Header */}
+        <header className="flex items-center justify-between gap-3 px-1">
+          <h1 className="m3-headline-small text-on-surface">Pastoreio</h1>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            transition={expressiveFastSpatial}
+            onClick={handleOpenNewFamily}
+            className="h-10 px-4 rounded-full bg-primary text-on-primary m3-label-large inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            <span>Nova família</span>
+          </motion.button>
+        </header>
+
         {/* 1. Dashboard Compacto (3 Indicadores Tonais) */}
         <section
           aria-label="Resumo de pastoreio"
@@ -422,7 +441,7 @@ export function ShepherdingPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar família, integrante ou endereço..."
+              placeholder="Buscar família ou integrante..."
               aria-label="Buscar famílias"
               className="w-full h-12 rounded-full bg-surface-container-low pl-11 pr-10 m3-body-medium text-on-surface placeholder:text-on-surface-variant/65 border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
             />
@@ -510,9 +529,11 @@ export function ShepherdingPage() {
           ) : (
             <div className="space-y-2.5">
               {filteredAndSortedFamilies.map((family) => {
+                const isOverdue = needsShepherdVisit(family, todayStr);
                 const lastVisitInfo = formatTimeSinceLastVisit(
                   family.last_visit_date,
                   todayStr,
+                  isOverdue,
                 );
                 const nextVisitBadge = getNextVisitBadge(
                   family.next_visit_date,
@@ -563,7 +584,7 @@ export function ShepherdingPage() {
                     <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
                       <span
                         className={`m3-body-small inline-flex items-center gap-1.5 ${
-                          lastVisitInfo.isLongOverdue
+                          lastVisitInfo.isOverdue
                             ? 'text-tertiary font-medium'
                             : 'text-on-surface-variant'
                         }`}
@@ -587,24 +608,6 @@ export function ShepherdingPage() {
           )}
         </section>
       </motion.div>
-
-      {/* M3 Expressive FAB above Bottom Navigation Bar */}
-      <div className="fixed bottom-24 inset-x-0 z-30 pointer-events-none">
-        <div className="max-w-lg mx-auto px-4 flex justify-end">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            whileHover={{ scale: 1.02 }}
-            transition={expressiveFastSpatial}
-            onClick={handleOpenNewFamily}
-            aria-label="Nova família"
-            className="pointer-events-auto h-14 px-5 rounded-[18px] bg-primary text-on-primary shadow-lg flex items-center gap-2 m3-label-large cursor-pointer"
-          >
-            <Plus size={20} strokeWidth={2.5} />
-            <span>Nova família</span>
-          </motion.button>
-        </div>
-      </div>
 
       {/* Bottom Sheets */}
       <FamilyDetailSheet
@@ -641,7 +644,7 @@ export function ShepherdingPage() {
       {/* M3 Floating Snackbar above Bottom Navigation Bar */}
       <AnimatePresence>
         {snackbar && (
-          <div className="fixed bottom-24 inset-x-0 z-[70] px-4 pointer-events-none flex justify-center">
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-[70] px-4 pointer-events-none flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

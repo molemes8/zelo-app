@@ -5,10 +5,7 @@ import {
   CalendarPlus,
   History,
   Lock,
-  MapPin,
-  MessageCircle,
   Pencil,
-  Phone,
   Trash2,
   UserCheck,
   Users,
@@ -55,20 +52,6 @@ const PRIORITY_BADGES: Record<
   },
 };
 
-function buildWhatsAppUrl(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '');
-  if (!digits) return null;
-  const withCountry =
-    digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
-  return `https://wa.me/${withCountry}`;
-}
-
-function buildTelUrl(phone: string): string | null {
-  const cleaned = phone.replace(/[^\d+]/g, '');
-  if (!cleaned) return null;
-  return `tel:${cleaned}`;
-}
-
 export function FamilyDetailSheet({
   family,
   onClose,
@@ -110,9 +93,6 @@ export function FamilyDetailSheet({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [family, onClose]);
-
-  const whatsappUrl = family?.phone ? buildWhatsAppUrl(family.phone) : null;
-  const telUrl = family?.phone ? buildTelUrl(family.phone) : null;
 
   return (
     <AnimatePresence>
@@ -198,46 +178,14 @@ export function FamilyDetailSheet({
                 <span>Registrar visita de pastoreio</span>
               </motion.button>
 
-              {/* Quick Actions Row */}
-              <div className="grid grid-cols-4 gap-2">
-                {whatsappUrl ? (
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-11 rounded-2xl bg-tertiary-container/70 text-on-tertiary-container m3-label-medium flex flex-col items-center justify-center gap-0.5 hover:brightness-95 transition-all"
-                  >
-                    <MessageCircle size={16} />
-                    <span>WhatsApp</span>
-                  </a>
-                ) : (
-                  <div className="h-11 rounded-2xl bg-surface-container text-on-surface-variant/45 m3-label-medium flex flex-col items-center justify-center gap-0.5 select-none">
-                    <MessageCircle size={16} />
-                    <span>WhatsApp</span>
-                  </div>
-                )}
-
-                {telUrl ? (
-                  <a
-                    href={telUrl}
-                    className="h-11 rounded-2xl bg-secondary-container text-on-secondary-container m3-label-medium flex flex-col items-center justify-center gap-0.5 hover:brightness-95 transition-all"
-                  >
-                    <Phone size={16} />
-                    <span>Ligar</span>
-                  </a>
-                ) : (
-                  <div className="h-11 rounded-2xl bg-surface-container text-on-surface-variant/45 m3-label-medium flex flex-col items-center justify-center gap-0.5 select-none">
-                    <Phone size={16} />
-                    <span>Ligar</span>
-                  </div>
-                )}
-
+              {/* Edit & Delete Actions */}
+              <div className="grid grid-cols-2 gap-2.5">
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.94 }}
+                  whileTap={{ scale: 0.96 }}
                   transition={expressiveFastSpatial}
                   onClick={() => onEditFamily(family)}
-                  className="h-11 rounded-2xl bg-surface-container-high text-on-surface m3-label-medium flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-highest transition-colors cursor-pointer"
+                  className="h-11 rounded-2xl bg-surface-container-high text-on-surface m3-label-large flex items-center justify-center gap-2 hover:bg-surface-container-highest transition-colors cursor-pointer"
                 >
                   <Pencil size={16} />
                   <span>Editar</span>
@@ -245,10 +193,10 @@ export function FamilyDetailSheet({
 
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.94 }}
+                  whileTap={{ scale: 0.96 }}
                   transition={expressiveFastSpatial}
                   onClick={() => setConfirmingDeleteFamily(true)}
-                  className="h-11 rounded-2xl bg-error-container/60 text-on-error-container m3-label-medium flex flex-col items-center justify-center gap-0.5 hover:bg-error-container/85 transition-colors cursor-pointer"
+                  className="h-11 rounded-2xl bg-error-container/60 text-on-error-container m3-label-large flex items-center justify-center gap-2 hover:bg-error-container/85 transition-colors cursor-pointer"
                 >
                   <Trash2 size={16} />
                   <span>Excluir</span>
@@ -288,39 +236,32 @@ export function FamilyDetailSheet({
                 )}
               </AnimatePresence>
 
-              {/* Dates & Address Card */}
-              {(family.next_visit_date ||
-                family.last_visit_date ||
-                family.address) && (
-                <div className="rounded-2xl bg-surface-container p-4 border border-outline-variant/30 space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-1.5 m3-body-small text-on-surface-variant">
-                      <Calendar size={14} className="text-primary" />
-                      <span>
-                        Próxima visita:{' '}
-                        <strong className="text-on-surface font-medium">
-                          {family.next_visit_date
-                            ? formatFriendlyDate(family.next_visit_date)
-                            : 'Sem agendamento'}
-                        </strong>
-                      </span>
-                    </div>
-
-                    {family.last_visit_date && (
-                      <span className="m3-body-small text-on-surface-variant">
-                        Última: {formatFriendlyDate(family.last_visit_date)}
-                      </span>
-                    )}
-                  </div>
-
-                  {family.address && (
-                    <p className="m3-body-small text-on-surface-variant flex items-start gap-1.5">
-                      <MapPin size={14} className="shrink-0 mt-0.5" />
-                      <span>{family.address}</span>
-                    </p>
-                  )}
+              {/* Last Visit & Next Visit Card */}
+              <div className="rounded-2xl bg-surface-container p-4 border border-outline-variant/30 grid grid-cols-2 gap-3">
+                <div className="space-y-0.5">
+                  <span className="m3-label-small text-on-surface-variant flex items-center gap-1">
+                    <Calendar size={13} className="text-tertiary" />
+                    Última visita
+                  </span>
+                  <p className="m3-title-small text-on-surface">
+                    {family.last_visit_date
+                      ? formatFriendlyDate(family.last_visit_date)
+                      : 'Nunca visitada'}
+                  </p>
                 </div>
-              )}
+
+                <div className="space-y-0.5">
+                  <span className="m3-label-small text-on-surface-variant flex items-center gap-1">
+                    <Calendar size={13} className="text-primary" />
+                    Próxima visita
+                  </span>
+                  <p className="m3-title-small text-on-surface">
+                    {family.next_visit_date
+                      ? formatFriendlyDate(family.next_visit_date)
+                      : 'Sem agendamento'}
+                  </p>
+                </div>
+              </div>
 
               {/* Private Notes Block */}
               {family.notes && (

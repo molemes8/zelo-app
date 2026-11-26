@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Check, UserCheck, X } from 'lucide-react';
 import {
-  addDaysToLocalDate,
+  addMonthsToLocalDate,
   getLocalDateString,
 } from '../../lib/dateUtils';
 import {
@@ -39,7 +39,9 @@ export function RecordShepherdVisitSheet({
   const [visitDate, setVisitDate] = useState(() => getLocalDateString());
   const [companion, setCompanion] = useState('');
   const [summary, setSummary] = useState('');
-  const [nextVisitDate, setNextVisitDate] = useState('');
+  const [nextVisitDate, setNextVisitDate] = useState(() =>
+    addMonthsToLocalDate(getLocalDateString(), 8),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -48,13 +50,16 @@ export function RecordShepherdVisitSheet({
       setVisitDate(editingVisit.visit_date);
       setCompanion(editingVisit.companion ?? '');
       setSummary(editingVisit.summary ?? '');
-      setNextVisitDate(family?.next_visit_date ?? '');
+      setNextVisitDate(
+        family?.next_visit_date ??
+          addMonthsToLocalDate(editingVisit.visit_date, 8),
+      );
     } else {
       const today = getLocalDateString();
       setVisitDate(today);
       setCompanion('');
       setSummary('');
-      setNextVisitDate('');
+      setNextVisitDate(addMonthsToLocalDate(today, 8));
     }
   }, [open, family, editingVisit]);
 
@@ -79,31 +84,35 @@ export function RecordShepherdVisitSheet({
 
   const isValid = Boolean(visitDate);
 
-  const handleQuickNextVisit = (days: number | null) => {
-    if (days === null) {
-      setNextVisitDate('');
-      return;
+  const handleVisitDateChange = (newDate: string) => {
+    setVisitDate(newDate);
+    if (!isEditing && /^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+      setNextVisitDate(addMonthsToLocalDate(newDate, 8));
     }
+  };
+
+  const handleQuickNextMonths = (months: number) => {
     const baseDate = visitDate || getLocalDateString();
-    setNextVisitDate(addDaysToLocalDate(baseDate, days));
+    setNextVisitDate(addMonthsToLocalDate(baseDate, months));
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!isValid) return;
 
+    const baseDate = visitDate || getLocalDateString();
     onConfirm({
       visit_date: visitDate,
       companion: companion.trim(),
       summary: summary.trim(),
-      next_visit_date: nextVisitDate || null,
+      next_visit_date: nextVisitDate || addMonthsToLocalDate(baseDate, 8),
     });
   };
 
   const baseDate = visitDate || getLocalDateString();
-  const plus30Date = addDaysToLocalDate(baseDate, 30);
-  const plus60Date = addDaysToLocalDate(baseDate, 60);
-  const plus90Date = addDaysToLocalDate(baseDate, 90);
+  const plus6Date = addMonthsToLocalDate(baseDate, 6);
+  const plus8Date = addMonthsToLocalDate(baseDate, 8);
+  const plus12Date = addMonthsToLocalDate(baseDate, 12);
 
   return (
     <AnimatePresence>
@@ -177,7 +186,7 @@ export function RecordShepherdVisitSheet({
                 <input
                   type="date"
                   value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
+                  onChange={(e) => handleVisitDateChange(e.target.value)}
                   required
                   className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-large tabular-nums text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
                 />
@@ -214,19 +223,22 @@ export function RecordShepherdVisitSheet({
                 />
               </label>
 
-              {/* Próxima visita + Chips rápidos (new visits only) */}
+              {/* Próxima visita (+8 meses padrão) */}
               {!isEditing && (
                 <div className="space-y-2">
                   <span className="m3-label-large text-on-surface-variant block">
-                    Próxima visita (opcional)
+                    Próxima visita
                   </span>
 
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {[
-                      { label: '+30d', days: 30, target: plus30Date },
-                      { label: '+60d', days: 60, target: plus60Date },
-                      { label: '+90d', days: 90, target: plus90Date },
-                      { label: 'Sem data', days: null, target: '' },
+                      {
+                        label: '+8 meses (padrão)',
+                        months: 8,
+                        target: plus8Date,
+                      },
+                      { label: '+6 meses', months: 6, target: plus6Date },
+                      { label: '+12 meses', months: 12, target: plus12Date },
                     ].map((chip) => {
                       const isSelected = nextVisitDate === chip.target;
                       return (
@@ -235,8 +247,8 @@ export function RecordShepherdVisitSheet({
                           type="button"
                           whileTap={{ scale: 0.94 }}
                           transition={expressiveFastSpatial}
-                          onClick={() => handleQuickNextVisit(chip.days)}
-                          className={`h-9 rounded-full m3-label-medium transition-colors cursor-pointer ${
+                          onClick={() => handleQuickNextMonths(chip.months)}
+                          className={`h-9 px-2 rounded-full m3-label-medium transition-colors cursor-pointer truncate ${
                             isSelected
                               ? 'bg-secondary-container text-on-secondary-container'
                               : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
@@ -252,9 +264,14 @@ export function RecordShepherdVisitSheet({
                     type="date"
                     value={nextVisitDate}
                     onChange={(e) => setNextVisitDate(e.target.value)}
+                    required
                     aria-label="Data da próxima visita"
                     className="w-full h-12 rounded-2xl bg-surface-container px-4 m3-body-medium tabular-nums text-on-surface border border-outline-variant/40 focus:border-primary focus:outline-none transition-colors"
                   />
+
+                  <p className="m3-body-small text-on-surface-variant">
+                    Calculado automaticamente: +8 meses
+                  </p>
                 </div>
               )}
 

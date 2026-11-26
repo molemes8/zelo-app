@@ -244,4 +244,23 @@ export function getDaysDiffLocal(fromDateStr: string, toDateStr: string): number
   return Math.round((toNoon.getTime() - fromNoon.getTime()) / 86400000);
 }
 
+/**
+ * Adds months to a YYYY-MM-DD local date string, clamping to the last day of the target month.
+ * Example: 2026-06-30 + 8 months -> 2027-02-28.
+ */
+export function addMonthsToLocalDate(dateStr: string, months: number): string {
+  const [yearStr, monthStr, dayStr] = dateStr.split('-');
+  const year = Number(yearStr);
+  const monthIndex = Number(monthStr) - 1;
+  const day = Number(dayStr);
+
+  const targetMonthStart = new Date(year, monthIndex + months, 1);
+  const targetYear = targetMonthStart.getFullYear();
+  const targetMonth = targetMonthStart.getMonth();
+  const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const clampedDay = Math.min(day, lastDayOfTargetMonth);
+
+  return `${targetYear}-${pad2(targetMonth + 1)}-${pad2(clampedDay)}`;
+}
+
 

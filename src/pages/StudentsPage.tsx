@@ -278,8 +278,23 @@ export function StudentsPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={expressiveDefaultSpatial}
-        className="space-y-4 pb-20"
+        className="space-y-4"
       >
+        {/* Page Header */}
+        <header className="flex items-center justify-between gap-3 px-1">
+          <h1 className="m3-headline-small text-on-surface">Estudantes</h1>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            transition={expressiveFastSpatial}
+            onClick={handleOpenNewStudent}
+            className="h-10 px-4 rounded-full bg-primary text-on-primary m3-label-large inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            <span>Novo</span>
+          </motion.button>
+        </header>
+
         {/* Search Pill + Filter Chips */}
         <section aria-label="Busca e filtros" className="space-y-3">
           <div className="relative flex items-center">
@@ -460,24 +475,6 @@ export function StudentsPage() {
         </section>
       </motion.div>
 
-      {/* M3 Expressive FAB above Bottom Navigation Bar */}
-      <div className="fixed bottom-24 inset-x-0 z-30 pointer-events-none">
-        <div className="max-w-lg mx-auto px-4 flex justify-end">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            whileHover={{ scale: 1.02 }}
-            transition={expressiveFastSpatial}
-            onClick={handleOpenNewStudent}
-            aria-label="Novo estudante"
-            className="pointer-events-auto h-14 px-5 rounded-[18px] bg-primary text-on-primary shadow-lg flex items-center gap-2 m3-label-large cursor-pointer"
-          >
-            <Plus size={20} strokeWidth={2.5} />
-            <span>Novo estudante</span>
-          </motion.button>
-        </div>
-      </div>
-
       {/* Bottom Sheets */}
       <StudentDetailSheet
         student={selectedStudent}
@@ -513,7 +510,7 @@ export function StudentsPage() {
       {/* M3 Floating Snackbar above Bottom Navigation Bar */}
       <AnimatePresence>
         {snackbar && (
-          <div className="fixed bottom-24 inset-x-0 z-[70] px-4 pointer-events-none flex justify-center">
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-[70] px-4 pointer-events-none flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

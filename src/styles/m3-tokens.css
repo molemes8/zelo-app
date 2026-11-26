@@ -237,6 +237,41 @@
   letter-spacing: 0.03125rem;
 }
 
+/* Expressive timer typography (JetBrains Mono) */
+.font-timer {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 3rem;
+  line-height: 3.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.04em;
+}
+
+@keyframes timer-colon-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.timer-colon {
+  opacity: 0.5;
+}
+
+.timer-colon-live {
+  animation: timer-colon-pulse 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-colon-live {
+    animation: none;
+  }
+}
+
 /* Tabular figures for timers, counters, and dates */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { queryClient } from './lib/queryClient';
 import { AppShell } from './components/layout/AppShell';
+import { ZeloLogo } from './components/common/ZeloLogo';
 import { LoginPage } from './pages/LoginPage';
 import { HomePage } from './pages/HomePage';
 
@@ -23,9 +24,7 @@ const ShepherdingPage = lazy(() =>
 function AuthLoadingScreen() {
   return (
     <div className="min-h-dvh bg-surface text-on-surface flex flex-col items-center justify-center gap-4 px-6">
-      <div className="h-14 w-14 rounded-2xl bg-primary text-on-primary flex items-center justify-center">
-        <span className="m3-headline-medium">Z</span>
-      </div>
+      <ZeloLogo size="md" />
       <div className="h-6 w-6 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
     </div>
   );

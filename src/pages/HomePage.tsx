@@ -8,8 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  History,
   Pause,
-  PenLine,
   Play,
   Plus,
   Sparkles,
@@ -20,6 +20,7 @@ import {
   FinishTimerSheet,
   type FinishTimerConfirmPayload,
 } from '../components/timer/FinishTimerSheet';
+import { HistorySheet } from '../components/timer/HistorySheet';
 import {
   ManualEntrySheet,
   type ManualEntrySavePayload,
@@ -32,7 +33,6 @@ import {
 } from '../hooks/useTimeEntries';
 import {
   formatDurationMs,
-  formatFriendlyDate,
   formatMinutes,
   formatYearMonthLabel,
   getLocalDateString,
@@ -60,10 +60,7 @@ export function HomePage() {
     reset,
   } = usePersistentTimer();
 
-  const {
-    data: entries = [],
-    isLoading: isEntriesLoading,
-  } = useMonthlyTimeEntries(selectedMonth);
+  const { data: entries = [] } = useMonthlyTimeEntries(selectedMonth);
 
   const { data: schedule } = useMonthlySchedule(selectedMonth);
   const { addEntry, updateEntry, deleteEntry } = useTimeEntryMutations();
@@ -71,6 +68,7 @@ export function HomePage() {
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
   const [manualSheetOpen, setManualSheetOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -307,9 +305,22 @@ export function HomePage() {
           <div className="text-center py-2 mb-6">
             <div
               aria-live="off"
-              className="m3-display-large tabular-nums tracking-tight text-on-surface select-none"
+              className="m3-display-large font-timer text-on-surface select-none whitespace-nowrap"
             >
-              {formatDurationMs(elapsedMs)}
+              {formatDurationMs(elapsedMs)
+                .split(':')
+                .map((part, index) => (
+                  <span key={index}>
+                    {index > 0 && (
+                      <span
+                        className={`timer-colon ${isRunning ? 'timer-colon-live' : ''}`}
+                      >
+                        :
+                      </span>
+                    )}
+                    {part}
+                  </span>
+                ))}
             </div>
           </div>
 
@@ -520,6 +531,20 @@ export function HomePage() {
             </motion.button>
           </div>
 
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.98 }}
+            transition={expressiveFastSpatial}
+            onClick={() => setHistoryOpen(true)}
+            className="w-full h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container m3-label-large flex items-center justify-between cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <History size={17} />
+              <span>Histórico ({entries.length})</span>
+            </span>
+            <ChevronRight size={17} />
+          </motion.button>
+
           {/* Dynamic Goal & Pace OR CTA to Schedule */}
           {goalStats ? (
             <div className="space-y-3.5 pt-1">
@@ -645,104 +670,18 @@ export function HomePage() {
             </Link>
           )}
         </section>
-
-        {/* 3. Histórico do Mês */}
-        <section aria-label="Histórico do mês" className="space-y-3 pt-1">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="m3-title-medium text-on-surface">Histórico do mês</h2>
-            <span className="m3-label-medium text-on-surface-variant tabular-nums">
-              {entries.length === 1
-                ? '1 registro'
-                : `${entries.length} registros`}
-            </span>
-          </div>
-
-          {isEntriesLoading && entries.length === 0 ? (
-            <div className="space-y-2.5">
-              {[0, 1, 2].map((skeleton) => (
-                <div
-                  key={skeleton}
-                  className="h-18 rounded-[20px] bg-surface-container-low border border-outline-variant/30 animate-pulse"
-                />
-              ))}
-            </div>
-          ) : entries.length === 0 ? (
-            <div className="rounded-[24px] bg-surface-container-low border border-outline-variant/30 px-5 py-8 text-center space-y-2">
-              <div className="h-11 w-11 rounded-2xl bg-surface-container-high text-on-surface-variant flex items-center justify-center mx-auto">
-                <Clock size={20} />
-              </div>
-              <p className="m3-title-small text-on-surface">
-                Nenhum registro neste mês
-              </p>
-              <p className="m3-body-small text-on-surface-variant max-w-xs mx-auto">
-                Inicie o cronômetro acima ou toque em “Adicionar horas” para
-                registrar sua atividade.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {entries.map((entry) => {
-                const isPendingSync = entry.id.startsWith('temp-');
-                return (
-                  <motion.button
-                    key={entry.id}
-                    layout="position"
-                    type="button"
-                    disabled={isPendingSync}
-                    whileTap={isPendingSync ? undefined : { scale: 0.985 }}
-                    transition={expressiveFastSpatial}
-                    onClick={() => handleOpenEditEntry(entry)}
-                    className={`w-full text-left rounded-[20px] bg-surface-container-low border border-outline-variant/35 px-4 py-3.5 transition-colors ${
-                      isPendingSync
-                        ? 'opacity-80 cursor-default'
-                        : 'hover:bg-surface-container cursor-pointer'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <span className="m3-title-small text-on-surface">
-                          {formatFriendlyDate(entry.entry_date)}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full m3-label-small ${
-                            entry.source === 'timer'
-                              ? 'bg-tertiary-container text-on-tertiary-container'
-                              : 'bg-secondary-container text-on-secondary-container'
-                          }`}
-                        >
-                          {entry.source === 'timer' ? (
-                            <>
-                              <Clock size={11} />
-                              Cronômetro
-                            </>
-                          ) : (
-                            <>
-                              <PenLine size={11} />
-                              Manual
-                            </>
-                          )}
-                        </span>
-                      </div>
-
-                      <span className="m3-title-medium tabular-nums text-primary shrink-0">
-                        {formatMinutes(entry.duration_minutes)}
-                      </span>
-                    </div>
-
-                    {entry.notes && (
-                      <p className="m3-body-small text-on-surface-variant mt-1.5 line-clamp-2">
-                        {entry.notes}
-                      </p>
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
-          )}
-        </section>
       </motion.div>
 
       {/* Bottom Sheets */}
+      <HistorySheet
+        open={historyOpen}
+        yearMonth={selectedMonth}
+        entries={entries}
+        totalMinutes={totalMonthMinutes}
+        onClose={() => setHistoryOpen(false)}
+        onSelectEntry={handleOpenEditEntry}
+      />
+
       <FinishTimerSheet
         open={finishSheetOpen}
         elapsedMs={elapsedMs}
