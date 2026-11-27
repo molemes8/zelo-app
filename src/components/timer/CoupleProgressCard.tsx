@@ -10,8 +10,13 @@ import {
 
 const STORAGE_KEY = 'zelo-couple-progress-open';
 
+function safeNum(value: unknown, fallback = 0): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+
 function formatGoalHours(totalMinutes: number): string {
-  const hours = Math.round(totalMinutes / 60);
+  const hours = Math.round(safeNum(totalMinutes, 0) / 60);
   return `${hours.toLocaleString('pt-BR')}h`;
 }
 
@@ -48,9 +53,9 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
     let annualGoalMinutes = 0;
 
     for (const row of rows) {
-      monthMinutes += row.month_total_minutes;
-      yearMinutes += row.service_year_minutes;
-      annualGoalMinutes += row.annual_goal_minutes;
+      monthMinutes += safeNum(row.month_total_minutes, 0);
+      yearMinutes += safeNum(row.service_year_minutes, 0);
+      annualGoalMinutes += safeNum(row.annual_goal_minutes, 0);
     }
 
     const yearPercent =
@@ -120,24 +125,25 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
               {/* Individual Cards */}
               <div className="space-y-3 pt-2">
                 {rows.map((member) => {
+                  const memberMonthMinutes = safeNum(member.month_total_minutes, 0);
+                  const memberLdcMinutes = safeNum(member.month_ldc_minutes, 0);
+                  const memberYearMinutes = safeNum(member.service_year_minutes, 0);
+                  const memberAnnualGoal = safeNum(member.annual_goal_minutes, 0);
+
                   const monthlyTarget = Math.max(
                     1,
-                    Math.round(member.annual_goal_minutes / 12),
+                    Math.round(memberAnnualGoal / 12),
                   );
                   const monthPct = Math.min(
                     100,
-                    Math.round(
-                      (member.month_total_minutes / monthlyTarget) * 100,
-                    ),
+                    Math.round((memberMonthMinutes / monthlyTarget) * 100),
                   );
                   const yearPct =
-                    member.annual_goal_minutes > 0
+                    memberAnnualGoal > 0
                       ? Math.min(
                           100,
                           Math.round(
-                            (member.service_year_minutes /
-                              member.annual_goal_minutes) *
-                              100,
+                            (memberYearMinutes / memberAnnualGoal) * 100,
                           ),
                         )
                       : 0;
@@ -152,11 +158,11 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
                           {member.display_name || 'Publicador'}
                         </span>
                         <span className="m3-label-medium tabular-nums text-primary-text shrink-0">
-                          {formatMinutes(member.month_total_minutes)} no mês
-                          {member.month_ldc_minutes > 0 && (
+                          {formatMinutes(memberMonthMinutes)} no mês
+                          {memberLdcMinutes > 0 && (
                             <span className="text-on-surface-variant font-normal">
                               {' '}
-                              ({formatMinutes(member.month_ldc_minutes)} LDC)
+                              ({formatMinutes(memberLdcMinutes)} LDC)
                             </span>
                           )}
                         </span>
@@ -174,8 +180,8 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2 m3-body-small text-on-surface-variant tabular-nums">
                           <span>
-                            Ano: {formatMinutes(member.service_year_minutes)} /{' '}
-                            {formatGoalHours(member.annual_goal_minutes)}
+                            Ano: {formatMinutes(memberYearMinutes)} /{' '}
+                            {formatGoalHours(memberAnnualGoal)}
                           </span>
                           <span>{yearPct}%</span>
                         </div>

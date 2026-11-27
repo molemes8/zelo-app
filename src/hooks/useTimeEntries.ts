@@ -53,7 +53,12 @@ export function coupleProgressQueryKey(
   userId: string | undefined,
   yearMonth: string,
 ) {
-  return ['couple_progress', userId, yearMonth] as const;
+  return ['couple_progress_v2', userId, yearMonth] as const;
+}
+
+function safeFiniteNumber(value: unknown, fallback = 0): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
 }
 
 function sortTimeEntries(entries: TimeEntry[]): TimeEntry[] {
@@ -213,10 +218,10 @@ export function useCoupleProgress(yearMonth: string) {
         display_name: row.display_name ?? '',
         is_me: Boolean(row.is_me),
         is_pioneer: Boolean(row.is_pioneer),
-        annual_goal_minutes: Number(row.annual_goal_minutes) || 36000,
-        month_total_minutes: Number(row.month_total_minutes) || 0,
-        month_ldc_minutes: Number(row.month_ldc_minutes) || 0,
-        service_year_minutes: Number(row.service_year_minutes) || 0,
+        annual_goal_minutes: safeFiniteNumber(row.annual_goal_minutes, 36000),
+        month_total_minutes: safeFiniteNumber(row.month_total_minutes, 0),
+        month_ldc_minutes: safeFiniteNumber(row.month_ldc_minutes, 0),
+        service_year_minutes: safeFiniteNumber(row.service_year_minutes, 0),
       }));
     },
   });
@@ -336,7 +341,7 @@ export function useTimeEntryMutations() {
         queryKey: ['service_year_entries', userId],
       });
       void queryClient.invalidateQueries({
-        queryKey: ['couple_progress', userId],
+        queryKey: ['couple_progress_v2'],
       });
     },
   });
@@ -465,7 +470,7 @@ export function useTimeEntryMutations() {
         queryKey: ['service_year_entries', userId],
       });
       void queryClient.invalidateQueries({
-        queryKey: ['couple_progress', userId],
+        queryKey: ['couple_progress_v2'],
       });
     },
   });
@@ -515,7 +520,7 @@ export function useTimeEntryMutations() {
         queryKey: ['service_year_entries', userId],
       });
       void queryClient.invalidateQueries({
-        queryKey: ['couple_progress', userId],
+        queryKey: ['couple_progress_v2'],
       });
     },
   });

@@ -158,7 +158,10 @@ export function formatFriendlyDate(
  * e.g. 750 -> "12h 30min", 120 -> "2h", 45 -> "45min", 0 -> "0min".
  */
 export function formatMinutes(totalMinutes: number): string {
-  const safeMinutes = Math.max(0, Math.round(totalMinutes));
+  const safeMinutes =
+    typeof totalMinutes === 'number' && Number.isFinite(totalMinutes)
+      ? Math.max(0, Math.round(totalMinutes))
+      : 0;
   const hours = Math.floor(safeMinutes / 60);
   const minutes = safeMinutes % 60;
 
