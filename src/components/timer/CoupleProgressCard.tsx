@@ -48,7 +48,7 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
     let annualGoalMinutes = 0;
 
     for (const row of rows) {
-      monthMinutes += row.month_minutes;
+      monthMinutes += row.month_total_minutes;
       yearMinutes += row.service_year_minutes;
       annualGoalMinutes += row.annual_goal_minutes;
     }
@@ -126,7 +126,9 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
                   );
                   const monthPct = Math.min(
                     100,
-                    Math.round((member.month_minutes / monthlyTarget) * 100),
+                    Math.round(
+                      (member.month_total_minutes / monthlyTarget) * 100,
+                    ),
                   );
                   const yearPct =
                     member.annual_goal_minutes > 0
@@ -150,7 +152,13 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
                           {member.display_name || 'Publicador'}
                         </span>
                         <span className="m3-label-medium tabular-nums text-primary-text shrink-0">
-                          {formatMinutes(member.month_minutes)} no mês
+                          {formatMinutes(member.month_total_minutes)} no mês
+                          {member.month_ldc_minutes > 0 && (
+                            <span className="text-on-surface-variant font-normal">
+                              {' '}
+                              ({formatMinutes(member.month_ldc_minutes)} LDC)
+                            </span>
+                          )}
                         </span>
                       </div>
 

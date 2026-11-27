@@ -38,9 +38,11 @@ export interface TimeEntry {
 export interface CoupleProgressRow {
   user_id: string;
   display_name: string;
+  is_me: boolean;
   is_pioneer: boolean;
   annual_goal_minutes: number;
-  month_minutes: number;
+  month_total_minutes: number;
+  month_ldc_minutes: number;
   service_year_minutes: number;
 }
 

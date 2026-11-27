@@ -380,9 +380,11 @@ create or replace function public.get_couple_progress(p_year_month text)
 returns table (
   user_id uuid,
   display_name text,
+  is_me boolean,
   is_pioneer boolean,
   annual_goal_minutes integer,
-  month_minutes integer,
+  month_total_minutes integer,
+  month_ldc_minutes integer,
   service_year_minutes integer
 )
 language plpgsql
@@ -423,6 +425,7 @@ begin
   select
     p.id as user_id,
     p.display_name,
+    (p.id = auth.uid()) as is_me,
     p.is_pioneer,
     p.annual_goal_minutes,
     coalesce(
@@ -434,7 +437,18 @@ begin
           and te.entry_date <= v_month_end
       ),
       0
-    ) as month_minutes,
+    ) as month_total_minutes,
+    coalesce(
+      (
+        select sum(te.duration_minutes)::integer
+        from public.time_entries te
+        where te.user_id = p.id
+          and te.entry_date >= v_month_start
+          and te.entry_date <= v_month_end
+          and te.category = 'ldc'
+      ),
+      0
+    ) as month_ldc_minutes,
     coalesce(
       (
         select sum(te.duration_minutes)::integer

@@ -211,9 +211,11 @@ export function useCoupleProgress(yearMonth: string) {
       return ((data ?? []) as Array<Partial<CoupleProgressRow>>).map((row) => ({
         user_id: row.user_id ?? '',
         display_name: row.display_name ?? '',
+        is_me: Boolean(row.is_me),
         is_pioneer: Boolean(row.is_pioneer),
         annual_goal_minutes: Number(row.annual_goal_minutes) || 36000,
-        month_minutes: Number(row.month_minutes) || 0,
+        month_total_minutes: Number(row.month_total_minutes) || 0,
+        month_ldc_minutes: Number(row.month_ldc_minutes) || 0,
         service_year_minutes: Number(row.service_year_minutes) || 0,
       }));
     },
