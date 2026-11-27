@@ -288,7 +288,7 @@ export function StudentDetailSheet({
                 <div className="rounded-2xl bg-surface-container p-4 border border-outline-variant/30 space-y-2.5">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-1.5 m3-body-small text-on-surface-variant">
-                      <Calendar size={14} className="text-primary" />
+                      <Calendar size={14} className="text-primary-text" />
                       <span>
                         Próxima visita:{' '}
                         <strong className="text-on-surface font-medium">
@@ -325,7 +325,7 @@ export function StudentDetailSheet({
               <div className="space-y-3 pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <History size={17} className="text-primary" />
+                    <History size={17} className="text-primary-text" />
                     <h3 className="m3-title-medium text-on-surface">
                       Timeline de progresso
                     </h3>

@@ -32,14 +32,11 @@ export interface PaceFeedback {
 }
 
 const TONE_BADGE_CLASSES: Record<PaceFeedbackTone, string> = {
-  success:
-    'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300',
+  success: 'bg-success-container text-on-success-container',
   primary: 'bg-primary-container text-on-primary-container',
-  secondary: 'bg-secondary-container text-on-secondary-container',
-  amber:
-    'bg-amber-500/15 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300',
-  orange:
-    'bg-orange-500/15 text-orange-800 dark:bg-orange-400/20 dark:text-orange-300',
+  secondary: 'bg-surface-container-high text-on-primary-container',
+  amber: 'bg-secondary-container text-on-secondary-container',
+  orange: 'bg-tertiary-container text-on-tertiary-container',
   error: 'bg-error-container text-on-error-container',
 };
 

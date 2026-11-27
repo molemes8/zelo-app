@@ -168,7 +168,7 @@ export function MonthlyReportSheet({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <FileText size={18} className="text-primary shrink-0" />
+                    <FileText size={18} className="text-primary-text shrink-0" />
                     <h2
                       id="monthly-report-sheet-title"
                       className="m3-title-large text-on-surface truncate"
@@ -208,8 +208,8 @@ export function MonthlyReportSheet({
                 </div>
 
                 {ldcMinutes > 0 ? (
-                  <div className="rounded-2xl bg-amber-500/12 dark:bg-amber-400/15 p-3.5 border border-amber-500/25">
-                    <span className="m3-label-small text-amber-800 dark:text-amber-300 block">
+                  <div className="rounded-2xl bg-success-container p-3.5 border border-success/30">
+                    <span className="m3-label-small text-on-success-container block">
                       Crédito LDC
                     </span>
                     <span className="m3-title-large tabular-nums text-on-surface block mt-0.5">
@@ -306,7 +306,7 @@ export function MonthlyReportSheet({
                   onClick={() => void handleCopy()}
                   className={`w-full h-13 px-6 rounded-full m3-title-medium flex items-center justify-center gap-2.5 shadow-sm transition-colors cursor-pointer ${
                     copied
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-on-success-container text-success-container'
                       : 'bg-primary text-on-primary'
                   }`}
                 >

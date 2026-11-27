@@ -349,11 +349,12 @@ create policy "shepherd_visits_elder_own"
 create table if not exists public.group_report_checks (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references public.profiles (id) on delete cascade,
-  family_id uuid not null references public.shepherd_families (id) on delete cascade,
   year_month text not null check (year_month ~ '^\d{4}-\d{2}$'),
-  reported boolean not null default false,
+  member_key text not null,
+  member_name text not null,
+  submitted boolean not null default false,
   updated_at timestamptz not null default now(),
-  constraint uq_group_report_checks_family_month unique (owner_id, family_id, year_month)
+  constraint uq_group_report_checks_owner_month_member unique (owner_id, year_month, member_key)
 );
 
 drop trigger if exists trg_group_report_checks_updated_at on public.group_report_checks;
@@ -369,16 +370,7 @@ create policy "group_report_checks_elder_own"
   for all
   to authenticated
   using (owner_id = auth.uid() and public.is_elder())
-  with check (
-    owner_id = auth.uid()
-    and public.is_elder()
-    and exists (
-      select 1
-      from public.shepherd_families f
-      where f.id = family_id
-        and f.owner_id = auth.uid()
-    )
-  );
+  with check (owner_id = auth.uid() and public.is_elder());
 
 -- ============================================================================
 -- RPC: public.get_couple_progress(p_year_month text)

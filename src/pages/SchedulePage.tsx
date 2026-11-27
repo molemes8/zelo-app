@@ -405,7 +405,7 @@ export function SchedulePage() {
               {formatYearMonthLabel(selectedMonth)}
             </span>
             {selectedMonth !== currentYearMonth && (
-              <span className="m3-label-small text-primary">
+              <span className="m3-label-small text-primary-text">
                 Voltar para o mês atual
               </span>
             )}
@@ -444,7 +444,7 @@ export function SchedulePage() {
 
           {/* Pioneer negative carryover hint */}
           {pioneerCarryover && (
-            <div className="rounded-2xl bg-amber-500/12 dark:bg-amber-400/15 border border-amber-500/25 px-3.5 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-secondary-container border border-secondary/30 px-3.5 py-3 flex items-center justify-between gap-3">
               <p className="m3-body-small text-on-surface tabular-nums">
                 Saldo herdado no ano de serviço:{' '}
                 <strong className="font-semibold">
@@ -537,7 +537,7 @@ export function SchedulePage() {
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CalendarDays size={18} className="text-primary" />
+              <CalendarDays size={18} className="text-primary-text" />
               <h2 className="m3-title-medium text-on-surface">
                 Dias programados
               </h2>
@@ -614,7 +614,7 @@ export function SchedulePage() {
                       isToday
                         ? isSelected
                           ? 'ring-2 ring-tertiary ring-offset-2 ring-offset-surface-container-low'
-                          : 'ring-1.5 ring-primary text-primary font-semibold'
+                          : 'ring-1.5 ring-primary text-primary-text font-semibold'
                         : ''
                     }`}
                   >
@@ -673,7 +673,7 @@ export function SchedulePage() {
                 <span className="m3-body-medium text-on-surface-variant">
                   Média planejada
                 </span>
-                <span className="m3-title-medium tabular-nums text-primary">
+                <span className="m3-title-medium tabular-nums text-primary-text">
                   {formatMinutes(previewStats.plannedAvgMinutes)} / dia
                 </span>
               </div>

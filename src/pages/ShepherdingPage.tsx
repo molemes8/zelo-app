@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { FamilyDetailSheet } from '../components/shepherding/FamilyDetailSheet';
 import { FamilyFormSheet } from '../components/shepherding/FamilyFormSheet';
+import { GroupReportsChecklist } from '../components/shepherding/GroupReportsChecklist';
 import {
   RecordShepherdVisitSheet,
   type RecordShepherdVisitConfirmPayload,
@@ -38,6 +39,7 @@ import type {
   ShepherdVisit,
 } from '../types/database';
 
+type ShepherdingTab = 'visits' | 'reports';
 type FilterMode = 'all' | 'needs_visit' | 'scheduled' | 'priority';
 
 const FILTER_CHIPS: { value: FilterMode; label: string }[] = [
@@ -134,6 +136,7 @@ export function ShepherdingPage() {
     useShepherdFamilyMutations();
   const { recordVisit, updateVisit, deleteVisit } = useShepherdVisitMutations();
 
+  const [activeTab, setActiveTab] = useState<ShepherdingTab>('visits');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
 
@@ -369,19 +372,72 @@ export function ShepherdingPage() {
         {/* Page Header */}
         <header className="flex items-center justify-between gap-3 px-1">
           <h1 className="m3-headline-small text-on-surface">Pastoreio</h1>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            transition={expressiveFastSpatial}
-            onClick={handleOpenNewFamily}
-            className="h-10 px-4 rounded-full bg-primary text-on-primary m3-label-large inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
-          >
-            <Plus size={18} strokeWidth={2.5} />
-            <span>Nova família</span>
-          </motion.button>
+          {activeTab === 'visits' && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              transition={expressiveFastSpatial}
+              onClick={handleOpenNewFamily}
+              className="h-10 px-4 rounded-full bg-primary text-on-primary m3-label-large inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <Plus size={18} strokeWidth={2.5} />
+              <span>Nova família</span>
+            </motion.button>
+          )}
         </header>
 
-        {/* 1. Dashboard Compacto (3 Indicadores Tonais) */}
+        {/* M3 Segmented Button (Visitas | Relatórios) */}
+        <div
+          role="tablist"
+          aria-label="Modo de visualização do pastoreio"
+          className="grid grid-cols-2 p-1 rounded-full bg-surface-container-high border border-outline-variant/40"
+        >
+          {(
+            [
+              { value: 'visits', label: 'Visitas' },
+              { value: 'reports', label: 'Relatórios' },
+            ] as const
+          ).map((tab) => {
+            const isSelected = activeTab === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.value)}
+                className="relative h-10 rounded-full m3-label-large flex items-center justify-center cursor-pointer select-none"
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="shepherding-segmented-pill"
+                    transition={expressiveFastSpatial}
+                    className="absolute inset-0 rounded-full bg-secondary-container shadow-xs"
+                  />
+                )}
+                <span
+                  className={`relative z-10 inline-flex items-center gap-1.5 transition-colors ${
+                    isSelected
+                      ? 'text-on-secondary-container'
+                      : 'text-on-surface-variant'
+                  }`}
+                >
+                  {isSelected && <Check size={15} strokeWidth={2.5} />}
+                  <span>{tab.label}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === 'reports' ? (
+          <GroupReportsChecklist
+            families={families}
+            onShowSnackbar={showSnackbar}
+          />
+        ) : (
+          <>
+            {/* 1. Dashboard Compacto (3 Indicadores Tonais) */}
         <section
           aria-label="Resumo de pastoreio"
           className="grid grid-cols-3 gap-2.5"
@@ -607,6 +663,8 @@ export function ShepherdingPage() {
             </div>
           )}
         </section>
+          </>
+        )}
       </motion.div>
 
       {/* Bottom Sheets */}

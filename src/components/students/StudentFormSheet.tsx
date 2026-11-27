@@ -246,7 +246,7 @@ export function StudentFormSheet({
                       <button
                         type="button"
                         onClick={() => setNextVisitDate('')}
-                        className="m3-label-small text-primary cursor-pointer"
+                        className="m3-label-small text-primary-text cursor-pointer"
                       >
                         Limpar
                       </button>

@@ -252,7 +252,7 @@ export function FamilyDetailSheet({
 
                 <div className="space-y-0.5">
                   <span className="m3-label-small text-on-surface-variant flex items-center gap-1">
-                    <Calendar size={13} className="text-primary" />
+                    <Calendar size={13} className="text-primary-text" />
                     Próxima visita
                   </span>
                   <p className="m3-title-small text-on-surface">
@@ -280,7 +280,7 @@ export function FamilyDetailSheet({
               <div className="space-y-3 pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <History size={17} className="text-primary" />
+                    <History size={17} className="text-primary-text" />
                     <h3 className="m3-title-medium text-on-surface">
                       Histórico de pastoreio
                     </h3>

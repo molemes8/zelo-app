@@ -341,7 +341,7 @@ export function HomePage() {
 
             <Clock
               size={18}
-              className={isRunning ? 'text-primary' : 'text-on-surface-variant'}
+              className={isRunning ? 'text-primary-text' : 'text-on-surface-variant'}
             />
           </div>
 
@@ -534,7 +534,7 @@ export function HomePage() {
                 {formatYearMonthLabel(selectedMonth)}
               </span>
               {selectedMonth !== currentYearMonth && (
-                <span className="m3-label-small text-primary">
+                <span className="m3-label-small text-primary-text">
                   Voltar para o mês atual
                 </span>
               )}
@@ -598,7 +598,7 @@ export function HomePage() {
               className="h-11 px-4 rounded-full bg-surface-container-high text-on-surface m3-label-large flex items-center justify-between gap-1.5 hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
               <span className="inline-flex items-center gap-1.5 truncate">
-                <FileText size={16} className="shrink-0 text-primary" />
+                <FileText size={16} className="shrink-0 text-primary-text" />
                 <span className="truncate">Relatório</span>
               </span>
               <ChevronRight size={16} className="shrink-0 text-on-surface-variant" />
@@ -615,7 +615,7 @@ export function HomePage() {
                     <Target size={14} className="text-tertiary" />
                     Meta: {formatMinutes(goalStats.goalMinutes)}
                   </span>
-                  <span className="m3-label-large tabular-nums text-primary">
+                  <span className="m3-label-large tabular-nums text-primary-text">
                     {goalStats.clampedPercent}%
                   </span>
                 </div>
@@ -685,7 +685,7 @@ export function HomePage() {
                     </span>
                   </div>
                   <p className="m3-title-medium text-on-surface tabular-nums">
-                    <span className="text-primary">
+                    <span className="text-primary-text">
                       {formatMinutes(goalStats.pacePerDayMinutes)} / dia
                     </span>{' '}
                     <span className="m3-body-medium text-on-surface-variant font-normal">
@@ -782,7 +782,7 @@ export function HomePage() {
                     / {formatMinutes(serviceYearSummary.annualGoalMinutes)}
                   </span>
                 </span>
-                <span className="m3-label-medium text-primary">
+                <span className="m3-label-medium text-primary-text">
                   {serviceYearSummary.progressPercent}%
                 </span>
               </div>
@@ -801,7 +801,7 @@ export function HomePage() {
                   transition={expressiveDefaultSpatial}
                   className={`h-full rounded-full ${
                     serviceYearSummary.feedback.level === 'goal_reached'
-                      ? 'bg-emerald-500'
+                      ? 'bg-success'
                       : 'bg-tertiary'
                   }`}
                 />

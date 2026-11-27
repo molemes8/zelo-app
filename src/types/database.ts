@@ -104,3 +104,13 @@ export interface ShepherdVisit {
   summary: string;
   created_at: string;
 }
+
+export interface GroupReportCheck {
+  id: string;
+  owner_id: string;
+  year_month: string;
+  member_key: string;
+  member_name: string;
+  submitted: boolean;
+  updated_at: string;
+}

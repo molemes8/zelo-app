@@ -149,7 +149,7 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
                         <span className="m3-title-small text-on-surface truncate">
                           {member.display_name || 'Publicador'}
                         </span>
-                        <span className="m3-label-medium tabular-nums text-primary shrink-0">
+                        <span className="m3-label-medium tabular-nums text-primary-text shrink-0">
                           {formatMinutes(member.month_minutes)} no mês
                         </span>
                       </div>

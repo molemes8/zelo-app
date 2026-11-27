@@ -54,7 +54,13 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-surface text-on-surface flex flex-col">
       {/* Top App Bar */}
-      <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 pt-safe">
+      <header
+        className="sticky top-0 z-30 backdrop-blur-xl border-b pt-safe"
+        style={{
+          background: 'var(--liquid-glass-bg)',
+          borderColor: 'var(--border)',
+        }}
+      >
         <div className="max-w-lg mx-auto h-16 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <ZeloLogo size="sm" />
@@ -115,7 +121,11 @@ export function AppShell() {
       {/* M3 Expressive Floating Navigation Dock */}
       <nav
         aria-label="Navegação principal"
-        className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[420px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] rounded-full bg-[var(--md-sys-color-surface-container-high)]/90 backdrop-blur-xl border border-[var(--md-sys-color-outline-variant)]/50 shadow-[0_8px_28px_rgba(0,0,0,0.16)] p-1.5"
+        className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[420px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] rounded-full backdrop-blur-xl border shadow-[0_8px_28px_rgba(0,0,0,0.16)] p-1.5"
+        style={{
+          background: 'var(--liquid-glass-bg)',
+          borderColor: 'var(--border)',
+        }}
       >
         <div className="flex items-center justify-between gap-1">
           {navItems.map((item) => {

@@ -19,8 +19,8 @@ interface ThemeContextValue {
 }
 
 const STORAGE_KEY = 'zelo-theme';
-const LIGHT_META_COLOR = '#F8F9FF';
-const DARK_META_COLOR = '#0E121A';
+const LIGHT_META_COLOR = '#ECEEE9';
+const DARK_META_COLOR = '#0B1522';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 

@@ -29,10 +29,8 @@ export const TIME_ENTRY_CATEGORIES: readonly CategoryMeta[] = [
   {
     value: 'ldc',
     label: 'LDC (crédito)',
-    badgeClassName:
-      'bg-amber-500/15 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300',
-    chipActiveClassName:
-      'bg-amber-500/20 text-amber-900 dark:bg-amber-400/25 dark:text-amber-200',
+    badgeClassName: 'bg-success-container text-on-success-container',
+    chipActiveClassName: 'bg-success-container text-on-success-container',
   },
 ] as const;
 

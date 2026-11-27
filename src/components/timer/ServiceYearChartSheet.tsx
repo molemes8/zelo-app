@@ -234,16 +234,16 @@ export function ServiceYearChartSheet({
                     y1={goalY}
                     x2={svgWidth - padRight}
                     y2={goalY}
-                    stroke="var(--md-sys-color-tertiary)"
-                    strokeWidth={1.25}
+                    stroke="var(--accent)"
+                    strokeWidth={1.5}
                     strokeDasharray="4 3"
-                    strokeOpacity={0.85}
+                    strokeOpacity={0.95}
                   />
                   <text
                     x={padLeft - 4}
                     y={goalY + 3.5}
                     textAnchor="end"
-                    fill="var(--md-sys-color-tertiary)"
+                    fill="var(--md-sys-color-on-surface-variant)"
                     fontSize={10}
                     fontWeight={600}
                   >
@@ -266,8 +266,8 @@ export function ServiceYearChartSheet({
                     let fillColor = 'var(--md-sys-color-surface-container-highest)';
                     if (bucket.totalMinutes > 0) {
                       fillColor = metGoal
-                        ? 'var(--md-sys-color-primary)'
-                        : 'var(--md-sys-color-secondary)';
+                        ? 'var(--color-success)'
+                        : 'var(--md-sys-color-primary-text)';
                     }
 
                     return (
@@ -372,7 +372,7 @@ export function ServiceYearChartSheet({
                   <span
                     className={`px-2.5 py-0.5 rounded-full m3-label-small tabular-nums ${
                       activeDeltaVsGoal >= 0
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300'
+                        ? 'bg-success-container text-on-success-container'
                         : activeBucket.isFuture
                           ? 'bg-surface-container-highest text-on-surface-variant'
                           : 'bg-secondary-container text-on-secondary-container'
@@ -385,7 +385,7 @@ export function ServiceYearChartSheet({
                 </div>
 
                 <div className="flex items-baseline justify-between gap-2 tabular-nums">
-                  <span className="m3-headline-small text-primary">
+                  <span className="m3-headline-small text-primary-text">
                     {formatMinutes(activeBucket.totalMinutes)}
                   </span>
 

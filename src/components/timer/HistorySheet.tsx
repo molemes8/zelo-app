@@ -105,14 +105,14 @@ export function HistorySheet({
                         {formatMinutes(ldcMinutes)}
                       </strong>{' '}
                       · Total:{' '}
-                      <strong className="text-primary font-semibold">
+                      <strong className="text-primary-text font-semibold">
                         {formatMinutes(totalMinutes)}
                       </strong>
                     </p>
                   ) : (
                     <p className="m3-body-medium text-on-surface-variant mt-0.5 tabular-nums">
                       Total:{' '}
-                      <strong className="text-primary font-semibold">
+                      <strong className="text-primary-text font-semibold">
                         {formatMinutes(totalMinutes)}
                       </strong>{' '}
                       • {entries.length}{' '}
@@ -191,7 +191,7 @@ export function HistorySheet({
                             </span>
                           </div>
 
-                          <span className="m3-title-medium tabular-nums text-primary shrink-0">
+                          <span className="m3-title-medium tabular-nums text-primary-text shrink-0">
                             {formatMinutes(entry.duration_minutes)}
                           </span>
                         </div>
