@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Copy,
   RotateCcw,
-  Sparkles,
   Target,
   Trash2,
 } from 'lucide-react';
@@ -24,7 +23,6 @@ import {
   formatMinutes,
   formatYearMonthLabel,
   getDaysInMonth,
-  getFirstWeekdayOfMonth,
   getLocalDateString,
   getLocalYearMonth,
   parseLocalDateString,
@@ -43,14 +41,16 @@ import {
 const GOAL_PRESETS_HOURS = [15, 30, 50] as const;
 
 const WEEKDAY_BUTTONS = [
-  { index: 0, short: 'D', label: 'Domingo' },
-  { index: 1, short: 'S', label: 'Segunda' },
-  { index: 2, short: 'T', label: 'Terça' },
-  { index: 3, short: 'Q', label: 'Quarta' },
-  { index: 4, short: 'Q', label: 'Quinta' },
-  { index: 5, short: 'S', label: 'Sexta' },
-  { index: 6, short: 'S', label: 'Sábado' },
+  { index: 1, short: 'Seg', label: 'Segunda-feira' },
+  { index: 2, short: 'Ter', label: 'Terça-feira' },
+  { index: 3, short: 'Qua', label: 'Quarta-feira' },
+  { index: 4, short: 'Qui', label: 'Quinta-feira' },
+  { index: 5, short: 'Sex', label: 'Sexta-feira' },
+  { index: 6, short: 'Sáb', label: 'Sábado' },
+  { index: 0, short: 'Dom', label: 'Domingo' },
 ] as const;
+
+const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 interface SnackbarState {
   message: string;
@@ -84,7 +84,7 @@ export function SchedulePage() {
   const clearSchedule = useClearMonthlySchedule();
 
   const [goalHoursStr, setGoalHoursStr] = useState('');
-  const [plannedDates, setPlannedDates] = useState<string[]>([]);
+  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([]);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const snackbarTimerRef = useRef<number | undefined>(undefined);
@@ -106,34 +106,40 @@ export function SchedulePage() {
     };
   }, []);
 
-  // Sync local draft whenever selectedMonth or loaded schedule changes
+  // Derive active weekdays from saved planned_dates whenever month/schedule changes
   useEffect(() => {
     setConfirmingClear(false);
     if (schedule) {
       const hours = Math.round(schedule.goal_minutes / 60);
       setGoalHoursStr(hours > 0 ? String(hours) : '');
-      setPlannedDates([...(schedule.planned_dates ?? [])].sort());
+      const derivedWeekdays = Array.from(
+        new Set(
+          (schedule.planned_dates ?? []).map((dateStr) =>
+            parseLocalDateString(dateStr).getDay(),
+          ),
+        ),
+      ).sort((a, b) => a - b);
+      setSelectedWeekdays(derivedWeekdays);
     } else {
       setGoalHoursStr('');
-      setPlannedDates([]);
+      setSelectedWeekdays([]);
     }
   }, [selectedMonth, schedule]);
 
   const monthDays = useMemo(() => getDaysInMonth(selectedMonth), [selectedMonth]);
-  const leadingEmptyDays = useMemo(
-    () => getFirstWeekdayOfMonth(selectedMonth),
-    [selectedMonth],
+
+  const selectedWeekdaysSet = useMemo(
+    () => new Set(selectedWeekdays),
+    [selectedWeekdays],
   );
 
-  const plannedDatesSet = useMemo(() => new Set(plannedDates), [plannedDates]);
-
-  const recordedDatesSet = useMemo(() => {
-    const set = new Set<string>();
-    for (const entry of entries) {
-      set.add(entry.entry_date);
-    }
-    return set;
-  }, [entries]);
+  const generatedPlannedDates = useMemo(
+    () =>
+      monthDays
+        .filter((day) => selectedWeekdaysSet.has(day.weekday))
+        .map((day) => day.dateStr),
+    [monthDays, selectedWeekdaysSet],
+  );
 
   const totalMonthMinutes = useMemo(
     () => entries.reduce((sum, entry) => sum + entry.duration_minutes, 0),
@@ -178,68 +184,43 @@ export function SchedulePage() {
 
   const hasUnsavedChanges = useMemo(() => {
     if (!schedule) {
-      return draftGoalMinutes > 0 || plannedDates.length > 0;
+      return draftGoalMinutes > 0 || selectedWeekdays.length > 0;
     }
     return (
       draftGoalMinutes !== savedGoalMinutes ||
-      !areStringArraysEqual(plannedDates, savedDatesSorted)
+      !areStringArraysEqual(generatedPlannedDates, savedDatesSorted)
     );
   }, [
     schedule,
     draftGoalMinutes,
     savedGoalMinutes,
-    plannedDates,
+    selectedWeekdays.length,
+    generatedPlannedDates,
     savedDatesSorted,
   ]);
 
   const canRepeatPreviousMonth = Boolean(
     !isScheduleLoading &&
       !schedule &&
-      plannedDates.length === 0 &&
+      selectedWeekdays.length === 0 &&
       draftGoalMinutes === 0 &&
       prevSchedule &&
       (prevSchedule.goal_minutes > 0 ||
         (prevSchedule.planned_dates?.length ?? 0) > 0),
   );
 
-  const weekdayStates = useMemo(() => {
-    return WEEKDAY_BUTTONS.map((weekday) => {
-      const datesInColumn = monthDays
-        .filter((d) => d.weekday === weekday.index)
-        .map((d) => d.dateStr);
-      const selectedCount = datesInColumn.filter((d) =>
-        plannedDatesSet.has(d),
-      ).length;
-
-      const status: 'all' | 'partial' | 'none' =
-        selectedCount === 0
-          ? 'none'
-          : selectedCount === datesInColumn.length
-            ? 'all'
-            : 'partial';
-
-      return {
-        ...weekday,
-        datesInColumn,
-        status,
-      };
-    });
-  }, [monthDays, plannedDatesSet]);
-
   const previewStats = useMemo(() => {
-    const plannedCount = plannedDates.length;
+    const plannedCount = generatedPlannedDates.length;
     const plannedAvgMinutes =
       draftGoalMinutes > 0 && plannedCount > 0
         ? Math.ceil(draftGoalMinutes / plannedCount)
         : 0;
 
     const isCurrentMonth = selectedMonth === currentYearMonth;
-    const upcomingDates = plannedDates.filter((d) => d >= todayStr);
+    const upcomingDates = generatedPlannedDates.filter((d) => d >= todayStr);
     const remainingPlannedDays = upcomingDates.length;
     const remainingMinutes = Math.max(0, draftGoalMinutes - totalMonthMinutes);
     const isGoalReached = draftGoalMinutes > 0 && remainingMinutes === 0;
-    const isOnlyToday =
-      remainingPlannedDays === 1 && upcomingDates[0] === todayStr;
 
     const currentPaceMinutes =
       isCurrentMonth && remainingMinutes > 0 && remainingPlannedDays > 0
@@ -253,11 +234,10 @@ export function SchedulePage() {
       remainingPlannedDays,
       remainingMinutes,
       isGoalReached,
-      isOnlyToday,
       currentPaceMinutes,
     };
   }, [
-    plannedDates,
+    generatedPlannedDates,
     draftGoalMinutes,
     selectedMonth,
     currentYearMonth,
@@ -275,49 +255,33 @@ export function SchedulePage() {
   };
 
   const handleToggleWeekday = (weekdayIndex: number) => {
-    const column = weekdayStates[weekdayIndex];
-    if (!column) return;
-
-    setPlannedDates((prev) => {
-      const next = new Set(prev);
-      if (column.status === 'all') {
-        for (const d of column.datesInColumn) {
-          next.delete(d);
-        }
-      } else {
-        for (const d of column.datesInColumn) {
-          next.add(d);
-        }
-      }
-      return Array.from(next).sort();
-    });
+    setSelectedWeekdays((prev) =>
+      prev.includes(weekdayIndex)
+        ? prev.filter((d) => d !== weekdayIndex)
+        : [...prev, weekdayIndex].sort((a, b) => a - b),
+    );
   };
 
-  const handleToggleDate = (dateStr: string) => {
-    setPlannedDates((prev) => {
-      if (prev.includes(dateStr)) {
-        return prev.filter((d) => d !== dateStr);
-      }
-      return [...prev, dateStr].sort();
-    });
+  const allWeekdaysSelected = selectedWeekdays.length === 7;
+
+  const handleToggleAllWeekdays = () => {
+    setSelectedWeekdays(allWeekdaysSelected ? [] : [...ALL_WEEKDAYS]);
   };
 
   const handleRepeatPreviousMonth = () => {
     if (!prevSchedule) return;
 
-    const prevWeekdays = new Set(
-      (prevSchedule.planned_dates ?? []).map((dateStr) =>
-        parseLocalDateString(dateStr).getDay(),
+    const prevWeekdays = Array.from(
+      new Set(
+        (prevSchedule.planned_dates ?? []).map((dateStr) =>
+          parseLocalDateString(dateStr).getDay(),
+        ),
       ),
-    );
-
-    const mappedDates = monthDays
-      .filter((day) => prevWeekdays.has(day.weekday))
-      .map((day) => day.dateStr);
+    ).sort((a, b) => a - b);
 
     const prevHours = Math.round(prevSchedule.goal_minutes / 60);
     setGoalHoursStr(prevHours > 0 ? String(prevHours) : '');
-    setPlannedDates(mappedDates);
+    setSelectedWeekdays(prevWeekdays);
     showSnackbar('Padrão do mês anterior aplicado. Toque em salvar!');
   };
 
@@ -326,7 +290,7 @@ export function SchedulePage() {
       {
         year_month: selectedMonth,
         goal_minutes: draftGoalMinutes,
-        planned_dates: plannedDates,
+        planned_dates: generatedPlannedDates,
       },
       {
         onSuccess: () => {
@@ -347,14 +311,14 @@ export function SchedulePage() {
 
     if (!schedule) {
       setGoalHoursStr('');
-      setPlannedDates([]);
+      setSelectedWeekdays([]);
       return;
     }
 
     clearSchedule.mutate(selectedMonth, {
       onSuccess: () => {
         setGoalHoursStr('');
-        setPlannedDates([]);
+        setSelectedWeekdays([]);
         showSnackbar('Programação do mês removida.');
       },
       onError: () => {
@@ -364,7 +328,7 @@ export function SchedulePage() {
   };
 
   const hasAnyScheduleOrDraft = Boolean(
-    schedule || draftGoalMinutes > 0 || plannedDates.length > 0,
+    schedule || draftGoalMinutes > 0 || selectedWeekdays.length > 0,
   );
 
   return (
@@ -378,7 +342,7 @@ export function SchedulePage() {
         {/* 1. Seletor de Mês */}
         <section
           aria-label="Seleção do mês"
-          className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 px-4 py-3.5 flex items-center justify-between gap-2"
+          className="rounded-[28px] bg-surface-container border border-outline-variant/60 px-4 py-3.5 flex items-center justify-between gap-2"
         >
           <motion.button
             type="button"
@@ -386,7 +350,7 @@ export function SchedulePage() {
             transition={expressiveFastSpatial}
             onClick={() => setSelectedMonth((prev) => shiftYearMonth(prev, -1))}
             aria-label="Mês anterior"
-            className="h-10 w-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest transition-colors cursor-pointer"
+            className="h-9 w-9 rounded-full text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high transition-colors cursor-pointer"
           >
             <ChevronLeft size={20} />
           </motion.button>
@@ -417,7 +381,7 @@ export function SchedulePage() {
             transition={expressiveFastSpatial}
             onClick={() => setSelectedMonth((prev) => shiftYearMonth(prev, 1))}
             aria-label="Próximo mês"
-            className="h-10 w-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest transition-colors cursor-pointer"
+            className="h-9 w-9 rounded-full text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high transition-colors cursor-pointer"
           >
             <ChevronRight size={20} />
           </motion.button>
@@ -426,19 +390,17 @@ export function SchedulePage() {
         {/* 2. Card de Meta Mensal */}
         <section
           aria-label="Meta mensal"
-          className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-4"
+          className="rounded-[28px] bg-surface-container border border-outline-variant/60 p-5 space-y-4"
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Target size={18} />
-              </div>
-              <div>
-                <h1 className="m3-title-medium text-on-surface">Meta mensal</h1>
-                <p className="m3-body-small text-on-surface-variant">
-                  Escolha um alvo ou digite as horas
-                </p>
-              </div>
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <Target size={18} />
+            </div>
+            <div>
+              <h1 className="m3-title-medium text-on-surface">Meta mensal</h1>
+              <p className="m3-body-small text-on-surface-variant">
+                Escolha um alvo ou digite as horas
+              </p>
             </div>
           </div>
 
@@ -463,7 +425,7 @@ export function SchedulePage() {
                 onClick={() =>
                   setGoalHoursStr(String(pioneerCarryover.compensatedHours))
                 }
-                className="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface m3-label-small shrink-0 border border-outline-variant/40 hover:bg-surface-container transition-colors cursor-pointer"
+                className="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface m3-label-small shrink-0 border border-outline-variant/40 hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 Aplicar {pioneerCarryover.compensatedHours}h
               </motion.button>
@@ -493,7 +455,7 @@ export function SchedulePage() {
               );
             })}
 
-            <label className="flex-1 min-w-[104px] h-10 rounded-full bg-surface-container px-3.5 border border-outline-variant/40 focus-within:border-primary flex items-center justify-between gap-1.5 transition-colors">
+            <label className="flex-1 min-w-[104px] h-10 rounded-full bg-surface-container-low px-3.5 border border-outline-variant/60 focus-within:border-primary flex items-center justify-between gap-1.5 transition-colors">
               <input
                 type="text"
                 inputMode="numeric"
@@ -530,198 +492,129 @@ export function SchedulePage() {
           </AnimatePresence>
         </section>
 
-        {/* 3. Seleção Rápida por Dias da Semana + Calendário Mensal */}
+        {/* 3. Seleção Direta dos Dias da Semana (Seg a Dom) */}
         <section
-          aria-label="Calendário de dias planejados"
-          className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-4"
+          aria-label="Dias da semana programados"
+          className="rounded-[28px] bg-surface-container border border-outline-variant/60 p-5 space-y-4"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CalendarDays size={18} className="text-primary-text" />
               <h2 className="m3-title-medium text-on-surface">
-                Dias programados
+                Dias da semana
               </h2>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant m3-label-medium tabular-nums">
-              {plannedDates.length}{' '}
-              {plannedDates.length === 1 ? 'dia' : 'dias'}
-            </span>
+
+            <button
+              type="button"
+              onClick={handleToggleAllWeekdays}
+              className="m3-label-medium text-primary-text hover:underline cursor-pointer"
+            >
+              {allWeekdaysSelected ? 'Limpar' : 'Todos os dias'}
+            </button>
           </div>
 
-          {/* Quick Weekday Toggles (D S T Q Q S S) */}
-          <div className="space-y-1.5">
-            <span className="m3-label-small text-on-surface-variant block">
-              Seleção rápida por dia da semana
-            </span>
-            <div className="grid grid-cols-7 gap-1.5">
-              {weekdayStates.map((weekday) => {
-                const isAll = weekday.status === 'all';
-                const isPartial = weekday.status === 'partial';
+          <div className="grid grid-cols-7 gap-1.5">
+            {WEEKDAY_BUTTONS.map((weekday) => {
+              const isSelected = selectedWeekdaysSet.has(weekday.index);
 
-                return (
-                  <motion.button
-                    key={weekday.index}
-                    type="button"
-                    whileTap={{ scale: 0.88 }}
-                    transition={expressiveFastSpatial}
-                    onClick={() => handleToggleWeekday(weekday.index)}
-                    aria-label={`Alternar todos os dias de ${weekday.label}`}
-                    aria-pressed={isAll}
-                    className={`h-10 w-10 mx-auto rounded-full m3-label-large flex items-center justify-center transition-colors cursor-pointer ${
-                      isAll
-                        ? 'bg-primary text-on-primary shadow-xs'
-                        : isPartial
-                          ? 'bg-primary-container text-on-primary-container ring-1 ring-primary/50'
-                          : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
-                    }`}
-                  >
-                    {weekday.short}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Interactive Monthly Calendar Grid */}
-          <div className="pt-1 border-t border-outline-variant/25">
-            <div className="grid grid-cols-7 gap-1.5 pt-2">
-              {/* Leading empty cells */}
-              {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
-                <div key={`empty-${idx}`} className="h-10" aria-hidden="true" />
-              ))}
-
-              {/* Day buttons */}
-              {monthDays.map((day) => {
-                const isSelected = plannedDatesSet.has(day.dateStr);
-                const isToday = day.dateStr === todayStr;
-                const hasRecordedHours = recordedDatesSet.has(day.dateStr);
-
-                return (
-                  <motion.button
-                    key={day.dateStr}
-                    type="button"
-                    whileTap={{ scale: 0.88 }}
-                    animate={{ scale: isSelected ? 1 : 0.98 }}
-                    transition={expressiveFastSpatial}
-                    onClick={() => handleToggleDate(day.dateStr)}
-                    aria-label={`${day.day} de ${formatYearMonthLabel(selectedMonth)}`}
-                    aria-pressed={isSelected}
-                    className={`relative h-10 w-10 mx-auto rounded-full m3-label-large tabular-nums flex flex-col items-center justify-center transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-on-primary shadow-xs'
-                        : 'text-on-surface hover:bg-surface-container-high'
-                    } ${
-                      isToday
-                        ? isSelected
-                          ? 'ring-2 ring-tertiary ring-offset-2 ring-offset-surface-container-low'
-                          : 'ring-1.5 ring-primary text-primary-text font-semibold'
-                        : ''
-                    }`}
-                  >
-                    <span className="leading-none">{day.day}</span>
-                    {hasRecordedHours && (
-                      <span
-                        className={`absolute bottom-1 h-1 w-1 rounded-full ${
-                          isSelected ? 'bg-on-primary' : 'bg-tertiary'
-                        }`}
-                      />
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            {/* Subtle Legend */}
-            <div className="flex items-center justify-center gap-4 pt-3 mt-2 border-t border-outline-variant/20 m3-label-small text-on-surface-variant">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary inline-block" />
-                Programado
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full ring-1.5 ring-primary inline-block" />
-                Hoje
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-tertiary inline-block" />
-                Com registro
-              </span>
-            </div>
+              return (
+                <motion.button
+                  key={weekday.index}
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  animate={{ scale: isSelected ? 1 : 0.98 }}
+                  transition={expressiveFastSpatial}
+                  onClick={() => handleToggleWeekday(weekday.index)}
+                  aria-label={weekday.label}
+                  aria-pressed={isSelected}
+                  className={`h-11 rounded-2xl m3-label-medium flex items-center justify-center transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
+                  }`}
+                >
+                  {weekday.short}
+                </motion.button>
+              );
+            })}
           </div>
         </section>
 
-        {/* 4. Card Preview Dinâmico */}
+        {/* 4. Resumo Limpo em 1 Card (sem caixas aninhadas) */}
         <section
           aria-label="Resumo em tempo real"
-          className="rounded-[28px] bg-primary-container/50 border border-primary/20 p-5 space-y-3"
+          className="rounded-[28px] bg-surface-container border border-outline-variant/60 p-5 space-y-3"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="m3-label-large text-on-primary-container">
-              Preview da programação
-            </span>
-            <span className="m3-label-medium tabular-nums text-on-primary-container/80">
-              {draftGoalMinutes > 0
-                ? formatMinutes(draftGoalMinutes)
-                : 'Sem meta'}{' '}
-              • {previewStats.plannedCount}{' '}
-              {previewStats.plannedCount === 1 ? 'dia' : 'dias'}
+          <div className="flex items-baseline justify-between gap-2 flex-wrap">
+            <span className="m3-title-small text-on-surface">Resumo</span>
+            <span className="m3-body-small tabular-nums text-on-surface-variant">
+              <strong className="font-semibold text-on-surface">
+                {previewStats.plannedCount}{' '}
+                {previewStats.plannedCount === 1 ? 'dia' : 'dias'}
+              </strong>{' '}
+              no mês
+              {previewStats.isCurrentMonth && (
+                <>
+                  {' · '}
+                  <strong className="font-semibold text-on-surface">
+                    {previewStats.remainingPlannedDays}{' '}
+                    {previewStats.remainingPlannedDays === 1
+                      ? 'restante'
+                      : 'restantes'}
+                  </strong>
+                </>
+              )}
             </span>
           </div>
 
           {draftGoalMinutes > 0 && previewStats.plannedCount > 0 ? (
-            <div className="space-y-2.5">
-              <div className="rounded-2xl bg-surface-container-lowest/80 px-4 py-3 flex items-center justify-between gap-3">
-                <span className="m3-body-medium text-on-surface-variant">
+            <div className="grid grid-cols-2 divide-x divide-outline-variant/50 pt-3 border-t border-outline-variant/50">
+              <div className="pr-3 space-y-0.5">
+                <span className="m3-label-small text-on-surface-variant block">
                   Média planejada
                 </span>
-                <span className="m3-title-medium tabular-nums text-primary-text">
+                <span className="m3-title-medium tabular-nums text-primary-text block">
                   {formatMinutes(previewStats.plannedAvgMinutes)} / dia
                 </span>
               </div>
 
-              {previewStats.isCurrentMonth && (
-                <div className="rounded-2xl bg-surface-container-lowest/80 px-4 py-3">
-                  {previewStats.isGoalReached ? (
-                    <div className="flex items-center gap-2 text-tertiary">
-                      <Sparkles size={17} />
-                      <span className="m3-title-small">
-                        Meta já batida neste mês!
+              <div className="pl-3 space-y-0.5">
+                {previewStats.isCurrentMonth ? (
+                  <>
+                    <span className="m3-label-small text-on-surface-variant block">
+                      Ritmo atual
+                    </span>
+                    {previewStats.isGoalReached ? (
+                      <span className="m3-title-small text-success block">
+                        Meta batida!
                       </span>
-                    </div>
-                  ) : previewStats.remainingPlannedDays > 0 ? (
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="m3-label-small text-on-surface-variant uppercase tracking-wide block">
-                          Ritmo atual restante
-                        </span>
-                        <span className="m3-body-small text-on-surface-variant tabular-nums">
-                          {previewStats.isOnlyToday
-                            ? 'Hoje'
-                            : previewStats.remainingPlannedDays === 1
-                              ? '1 dia restante'
-                              : `${previewStats.remainingPlannedDays} dias restantes`}{' '}
-                          • faltam {formatMinutes(previewStats.remainingMinutes)}
-                        </span>
-                      </div>
-                      <span className="m3-title-medium tabular-nums text-tertiary shrink-0">
+                    ) : previewStats.remainingPlannedDays > 0 ? (
+                      <span className="m3-title-medium tabular-nums text-on-surface block">
                         {formatMinutes(previewStats.currentPaceMinutes)} / dia
                       </span>
-                    </div>
-                  ) : (
-                    <p className="m3-body-small text-on-surface-variant tabular-nums">
-                      Faltam{' '}
-                      <strong className="text-on-surface font-semibold">
-                        {formatMinutes(previewStats.remainingMinutes)}
-                      </strong>
-                      , sem dias programados a partir de hoje.
-                    </p>
-                  )}
-                </div>
-              )}
+                    ) : (
+                      <span className="m3-body-small tabular-nums text-on-surface-variant block">
+                        Sem dias restantes
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="m3-label-small text-on-surface-variant block">
+                      Meta do mês
+                    </span>
+                    <span className="m3-title-medium tabular-nums text-on-surface block">
+                      {formatMinutes(draftGoalMinutes)}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           ) : (
-            <p className="m3-body-small text-on-primary-container/85">
-              Defina uma meta em horas e marque os dias no calendário para
-              calcular a média diária automaticamente.
+            <p className="m3-body-small text-on-surface-variant pt-1">
+              Defina a meta em horas e marque os dias da semana para calcular sua
+              média diária.
             </p>
           )}
         </section>
@@ -811,7 +704,7 @@ export function SchedulePage() {
         </section>
       </motion.div>
 
-      {/* M3 Floating Snackbar above Bottom Navigation Bar */}
+      {/* M3 Floating Snackbar above Floating Navigation Dock */}
       <AnimatePresence>
         {snackbar && (
           <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-50 px-4 pointer-events-none flex justify-center">
