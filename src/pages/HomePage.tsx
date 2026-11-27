@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   BarChart3,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +13,6 @@ import {
   Pause,
   Play,
   Plus,
-  Sparkles,
   Target,
   Trash2,
 } from 'lucide-react';
@@ -314,13 +312,13 @@ export function HomePage() {
           aria-label="Cronômetro"
           className={`rounded-[28px] p-6 border transition-colors duration-300 ${
             isRunning
-              ? 'bg-primary-container/65 border-primary/25 text-on-surface'
-              : 'bg-surface-container-low border-outline-variant/40 text-on-surface'
+              ? 'bg-primary-container/55 border-primary/25 text-on-surface'
+              : 'bg-surface-container border-outline-variant/60 text-on-surface'
           }`}
         >
-          {/* Header status pill */}
+          {/* Header status pill + subtle quick manual icon when running/paused */}
           <div className="flex items-center justify-between gap-2 mb-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-highest/80 text-on-surface-variant">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant">
               <span
                 className={`h-2 w-2 rounded-full ${
                   isRunning
@@ -339,10 +337,21 @@ export function HomePage() {
               </span>
             </div>
 
-            <Clock
-              size={18}
-              className={isRunning ? 'text-primary-text' : 'text-on-surface-variant'}
-            />
+            {isRunning || isPaused ? (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                transition={expressiveFastSpatial}
+                onClick={handleOpenAddManual}
+                aria-label="Adicionar horas manualmente"
+                title="Adicionar horas manualmente"
+                className="h-8 w-8 rounded-full bg-surface-container-high/80 text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest transition-colors cursor-pointer"
+              >
+                <Plus size={16} />
+              </motion.button>
+            ) : (
+              <Clock size={18} className="text-on-surface-variant" />
+            )}
           </div>
 
           {/* Display Time */}
@@ -377,6 +386,7 @@ export function HomePage() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={expressiveFastSpatial}
+                className="flex items-center gap-2.5"
               >
                 <motion.button
                   layout
@@ -387,7 +397,7 @@ export function HomePage() {
                     borderRadius: isRunning ? 20 : 9999,
                   }}
                   transition={expressiveDefaultSpatial}
-                  className={`w-full h-15 px-8 flex items-center justify-center gap-3 m3-title-medium transition-colors duration-300 cursor-pointer ${
+                  className={`flex-1 h-14 px-6 flex items-center justify-center gap-2.5 m3-title-medium transition-colors duration-300 cursor-pointer ${
                     isRunning
                       ? 'bg-tertiary-container text-on-tertiary-container'
                       : 'bg-primary text-on-primary shadow-sm'
@@ -405,6 +415,19 @@ export function HomePage() {
                     </>
                   )}
                 </motion.button>
+
+                {!isRunning && elapsedMs === 0 && (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.95 }}
+                    transition={expressiveFastSpatial}
+                    onClick={handleOpenAddManual}
+                    className="h-14 px-5 rounded-full bg-secondary-container text-on-secondary-container m3-label-large inline-flex items-center justify-center gap-1.5 hover:brightness-95 dark:hover:brightness-110 transition-all cursor-pointer shrink-0"
+                  >
+                    <Plus size={18} strokeWidth={2.5} />
+                    <span>Manual</span>
+                  </motion.button>
+                )}
               </motion.div>
             ) : (
               <motion.div
@@ -502,248 +525,169 @@ export function HomePage() {
           </AnimatePresence>
         </section>
 
-        {/* 2. Card Resumo do Mês + Meta Dinâmica */}
+        {/* 2. Card Resumo do Mês — 3 camadas limpas */}
         <section
           aria-label="Resumo do mês"
-          className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-5"
+          className="rounded-[28px] bg-surface-container border border-outline-variant/60 p-5"
         >
-          {/* Month Selector */}
+          {/* Camada 1 — Cabeçalho compacto (1 linha) */}
           <div className="flex items-center justify-between gap-2">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.9 }}
-              transition={expressiveFastSpatial}
-              onClick={() => setSelectedMonth((prev) => shiftYearMonth(prev, -1))}
-              aria-label="Mês anterior"
-              className="h-9 w-9 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest transition-colors cursor-pointer"
-            >
-              <ChevronLeft size={19} />
-            </motion.button>
+            <div className="flex items-center gap-1 min-w-0">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                transition={expressiveFastSpatial}
+                onClick={() =>
+                  setSelectedMonth((prev) => shiftYearMonth(prev, -1))
+                }
+                aria-label="Mês anterior"
+                className="h-8 w-8 rounded-full text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft size={18} />
+              </motion.button>
 
-            <button
-              type="button"
-              onClick={() => setSelectedMonth(currentYearMonth)}
-              title={
-                selectedMonth !== currentYearMonth
-                  ? 'Voltar para o mês atual'
-                  : undefined
-              }
-              className="flex flex-col items-center cursor-pointer"
-            >
-              <span className="m3-title-medium text-on-surface">
+              <span className="m3-title-medium text-on-surface truncate">
                 {formatYearMonthLabel(selectedMonth)}
               </span>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                transition={expressiveFastSpatial}
+                onClick={() =>
+                  setSelectedMonth((prev) => shiftYearMonth(prev, 1))
+                }
+                aria-label="Próximo mês"
+                className="h-8 w-8 rounded-full text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronRight size={18} />
+              </motion.button>
+
               {selectedMonth !== currentYearMonth && (
-                <span className="m3-label-small text-primary-text">
-                  Voltar para o mês atual
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMonth(currentYearMonth)}
+                  className="ml-0.5 px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container m3-label-small shrink-0 cursor-pointer"
+                >
+                  Hoje
+                </button>
               )}
-            </button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.9 }}
-              transition={expressiveFastSpatial}
-              onClick={() => setSelectedMonth((prev) => shiftYearMonth(prev, 1))}
-              aria-label="Próximo mês"
-              className="h-9 w-9 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest transition-colors cursor-pointer"
-            >
-              <ChevronRight size={19} />
-            </motion.button>
-          </div>
-
-          {/* Total Accumulated + Add Manual Hours CTA */}
-          <div className="flex items-end justify-between gap-3 flex-wrap">
-            <div>
-              <span className="m3-label-medium text-on-surface-variant block mb-0.5">
-                Total acumulado
-              </span>
-              <div className="m3-headline-large tabular-nums text-on-surface">
-                {formatMinutes(totalMonthMinutes)}
-              </div>
             </div>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              transition={expressiveFastSpatial}
-              onClick={handleOpenAddManual}
-              className="h-11 px-4 rounded-full bg-primary-container text-on-primary-container m3-label-large inline-flex items-center gap-1.5 hover:brightness-95 dark:hover:brightness-110 transition-all cursor-pointer shrink-0"
-            >
-              <Plus size={17} strokeWidth={2.5} />
-              <span>Adicionar horas</span>
-            </motion.button>
+            {goalStats && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full m3-label-small shrink-0 ${goalStats.feedback.badgeClassName}`}
+              >
+                {goalStats.feedback.label}
+              </span>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              transition={expressiveFastSpatial}
-              onClick={() => setHistoryOpen(true)}
-              className="h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container m3-label-large flex items-center justify-between gap-1.5 cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1.5 truncate">
-                <History size={16} className="shrink-0" />
-                <span className="truncate">Histórico ({entries.length})</span>
-              </span>
-              <ChevronRight size={16} className="shrink-0" />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              transition={expressiveFastSpatial}
-              onClick={() => setReportSheetOpen(true)}
-              className="h-11 px-4 rounded-full bg-surface-container-high text-on-surface m3-label-large flex items-center justify-between gap-1.5 hover:bg-surface-container-highest transition-colors cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1.5 truncate">
-                <FileText size={16} className="shrink-0 text-primary-text" />
-                <span className="truncate">Relatório</span>
-              </span>
-              <ChevronRight size={16} className="shrink-0 text-on-surface-variant" />
-            </motion.button>
-          </div>
-
-          {/* Dynamic Goal & Pace OR CTA to Schedule */}
-          {goalStats ? (
-            <div className="space-y-3.5 pt-1">
-              {/* Progress Bar + Percentage */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="m3-label-medium text-on-surface-variant inline-flex items-center gap-1.5">
-                    <Target size={14} className="text-tertiary" />
-                    Meta: {formatMinutes(goalStats.goalMinutes)}
+          {/* Camada 2 — Progresso e Ritmo */}
+          <div className="mt-4 space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
+                <span className="text-3xl font-bold tabular-nums text-on-surface tracking-tight">
+                  {formatMinutes(totalMonthMinutes)}
+                </span>
+                {goalStats && (
+                  <span className="text-sm font-medium tabular-nums text-on-surface-variant">
+                    / {formatMinutes(goalStats.goalMinutes)}
                   </span>
-                  <span className="m3-label-large tabular-nums text-primary-text">
-                    {goalStats.clampedPercent}%
-                  </span>
-                </div>
+                )}
+              </div>
 
+              {goalStats && (
+                <span className="text-xs font-medium tabular-nums text-on-surface-variant shrink-0">
+                  {goalStats.clampedPercent}%
+                </span>
+              )}
+            </div>
+
+            {goalStats ? (
+              <>
                 <div
                   role="progressbar"
                   aria-valuenow={goalStats.clampedPercent}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-label="Progresso da meta mensal"
-                  className="h-3 w-full rounded-full bg-surface-container-highest overflow-hidden"
+                  className="h-2.5 w-full rounded-full bg-surface-container-high overflow-hidden"
                 >
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${goalStats.clampedPercent}%` }}
                     transition={expressiveDefaultSpatial}
                     className={`h-full rounded-full ${
-                      goalStats.isGoalReached ? 'bg-tertiary' : 'bg-primary'
+                      goalStats.isGoalReached ? 'bg-success' : 'bg-primary'
                     }`}
                   />
                 </div>
 
-                {/* Micro-feedback chip do mês */}
-                <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full m3-label-small tabular-nums ${goalStats.feedback.badgeClassName}`}
-                  >
-                    {goalStats.feedback.level === 'goal_reached' ||
-                    goalStats.feedback.level === 'on_track'
-                      ? goalStats.feedback.label
-                      : `${goalStats.feedback.label} · ${formatSignedMinutes(goalStats.balanceMinutes)}`}
-                  </span>
-                  <span className="m3-body-small text-on-surface-variant truncate">
-                    {goalStats.feedback.message}
-                  </span>
-                </div>
-              </div>
-
-              {/* Pace Highlight Card */}
-              {goalStats.isGoalReached ? (
-                <div className="rounded-2xl bg-tertiary-container/70 text-on-tertiary-container p-4 flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center shrink-0">
-                    <Sparkles size={19} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="m3-title-small">Meta batida!</span>
-                      {goalStats.excessMinutes > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-surface-container-lowest/75 text-on-surface m3-label-small tabular-nums">
-                          +{formatMinutes(goalStats.excessMinutes)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="m3-body-small opacity-90 mt-0.5">
-                      Excelente constância em {formatYearMonthLabel(selectedMonth)}.
-                    </p>
-                  </div>
-                </div>
-              ) : goalStats.remainingPlannedDays > 0 ? (
-                <div className="rounded-2xl bg-surface-container p-4 border border-outline-variant/30 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="m3-label-medium text-on-surface-variant uppercase tracking-wide">
-                      Ritmo para bater a meta
-                    </span>
-                    <span className="m3-label-small tabular-nums text-on-surface-variant">
-                      Faltam {formatMinutes(goalStats.remainingMinutes)}
-                    </span>
-                  </div>
-                  <p className="m3-title-medium text-on-surface tabular-nums">
-                    <span className="text-primary-text">
-                      {formatMinutes(goalStats.pacePerDayMinutes)} / dia
-                    </span>{' '}
-                    <span className="m3-body-medium text-on-surface-variant font-normal">
+                {/* 1 única linha de ritmo (sem caixa interna) */}
+                {goalStats.isGoalReached ? (
+                  <p className="m3-body-small font-medium text-success flex items-center gap-1.5">
+                    <Check size={14} strokeWidth={2.5} className="shrink-0" />
+                    <span>Meta do mês concluída</span>
+                  </p>
+                ) : goalStats.remainingPlannedDays > 0 ? (
+                  <p className="m3-body-small text-on-surface-variant flex items-center gap-1.5 tabular-nums">
+                    <Target size={14} className="shrink-0" />
+                    <span>
+                      <strong className="font-semibold text-on-surface">
+                        {formatMinutes(goalStats.pacePerDayMinutes)} / dia
+                      </strong>{' '}
+                      ·{' '}
                       {goalStats.isOnlyToday
-                        ? 'no dia programado de hoje'
+                        ? 'hoje'
                         : goalStats.remainingPlannedDays === 1
-                          ? 'no próximo 1 dia programado'
-                          : `nos próximos ${goalStats.remainingPlannedDays} dias`}
+                          ? '1 dia restante'
+                          : `${goalStats.remainingPlannedDays} dias restantes`}
                     </span>
                   </p>
-                </div>
-              ) : (
-                <div className="rounded-2xl bg-surface-container p-4 border border-outline-variant/40 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="m3-label-medium text-on-surface-variant uppercase tracking-wide block">
-                      Ritmo para bater a meta
-                    </span>
-                    <p className="m3-body-medium text-on-surface mt-1 tabular-nums">
-                      Faltam{' '}
-                      <strong className="font-semibold">
-                        {formatMinutes(goalStats.remainingMinutes)}
-                      </strong>
-                      , sem dias programados restantes.
-                    </p>
-                  </div>
+                ) : (
                   <Link
                     to="/programacao"
-                    className="px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container m3-label-medium shrink-0 hover:brightness-95 transition-all"
+                    className="m3-body-small text-on-surface-variant hover:text-primary-text flex items-center gap-1.5 tabular-nums transition-colors"
                   >
-                    Ajustar
+                    <Target size={14} className="shrink-0" />
+                    <span>
+                      Faltam {formatMinutes(goalStats.remainingMinutes)} · sem
+                      dias restantes
+                    </span>
                   </Link>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link
-              to="/programacao"
-              className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container px-4 py-3.5 border border-outline-variant/30 hover:bg-surface-container-high transition-colors group"
+                )}
+              </>
+            ) : (
+              <Link
+                to="/programacao"
+                className="inline-flex items-center gap-1 m3-body-medium font-medium text-primary-text hover:underline"
+              >
+                <span>Definir meta e dias na Programação →</span>
+              </Link>
+            )}
+          </div>
+
+          {/* Camada 3 — Rodapé de utilidades */}
+          <div className="border-t border-outline-variant/50 mt-4 pt-3 grid grid-cols-2 divide-x divide-outline-variant/50">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              className="h-9 flex items-center justify-center gap-2 m3-label-large text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="h-9 w-9 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                  <CalendarDays size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="m3-label-large text-on-surface">
-                    Definir meta do mês
-                  </p>
-                  <p className="m3-body-small text-on-surface-variant truncate">
-                    Configure dias e horas na Programação para ver seu ritmo
-                  </p>
-                </div>
-              </div>
-              <ChevronRight
-                size={18}
-                className="text-on-surface-variant group-hover:translate-x-0.5 transition-transform shrink-0"
-              />
-            </Link>
-          )}
+              <History size={15} className="shrink-0" />
+              <span className="tabular-nums">Histórico ({entries.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReportSheetOpen(true)}
+              className="h-9 flex items-center justify-center gap-2 m3-label-large text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+            >
+              <FileText size={15} className="shrink-0" />
+              <span>Relatório</span>
+            </button>
+          </div>
         </section>
 
         {/* 3. Card Compacto Ano de Serviço (Pioneiro Regular — clicável para gráfico SVG) */}
@@ -754,7 +698,7 @@ export function HomePage() {
             transition={expressiveFastSpatial}
             onClick={() => setChartSheetOpen(true)}
             aria-label={`Abrir gráfico do Ano de Serviço ${serviceYearSummary.range.label}`}
-            className="w-full text-left rounded-[28px] bg-surface-container-low border border-outline-variant/40 p-5 space-y-3.5 hover:bg-surface-container/60 transition-colors cursor-pointer"
+            className="w-full text-left rounded-[28px] bg-surface-container border border-outline-variant/60 p-5 space-y-3.5 hover:bg-surface-container-low transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -773,16 +717,16 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2 tabular-nums">
-                <span className="m3-title-small text-on-surface">
+                <span className="m3-title-medium text-on-surface">
                   {formatMinutes(serviceYearSummary.totalServiceYearMinutes)}
                   <span className="m3-body-small text-on-surface-variant font-normal">
                     {' '}
                     / {formatMinutes(serviceYearSummary.annualGoalMinutes)}
                   </span>
                 </span>
-                <span className="m3-label-medium text-primary-text">
+                <span className="text-xs font-medium text-on-surface-variant">
                   {serviceYearSummary.progressPercent}%
                 </span>
               </div>
@@ -793,7 +737,7 @@ export function HomePage() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-label="Progresso do ano de serviço"
-                className="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden"
+                className="h-2 w-full rounded-full bg-surface-container-high overflow-hidden"
               >
                 <motion.div
                   initial={{ width: 0 }}
@@ -808,8 +752,8 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-              <div className="rounded-2xl bg-surface-container px-3.5 py-2.5 space-y-0.5">
+            <div className="grid grid-cols-2 divide-x divide-outline-variant/50 pt-3 border-t border-outline-variant/50">
+              <div className="pr-3 space-y-0.5">
                 <span className="m3-label-small text-on-surface-variant block">
                   Saldo no ritmo
                 </span>
@@ -819,7 +763,7 @@ export function HomePage() {
                 {serviceYearSummary.range.monthIndex > 0 &&
                   serviceYearSummary.closedMonthsCarryover !== 0 && (
                     <span className="m3-body-small text-on-surface-variant tabular-nums block truncate">
-                      Meses anteriores:{' '}
+                      Anteriores:{' '}
                       {formatSignedMinutes(
                         serviceYearSummary.closedMonthsCarryover,
                       )}
@@ -827,7 +771,7 @@ export function HomePage() {
                   )}
               </div>
 
-              <div className="rounded-2xl bg-surface-container px-3.5 py-2.5 space-y-0.5">
+              <div className="pl-3 space-y-0.5">
                 <span className="m3-label-small text-on-surface-variant block">
                   Restante no ano
                 </span>

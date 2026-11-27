@@ -73,14 +73,14 @@ export function CoupleProgressCard({ yearMonth }: CoupleProgressCardProps) {
   return (
     <section
       aria-label="Progresso do Casal"
-      className="rounded-[28px] bg-surface-container-low border border-outline-variant/40 overflow-hidden"
+      className="rounded-[28px] bg-surface-container border border-outline-variant/60 overflow-hidden"
     >
       {/* Collapsed / Toggle Header */}
       <button
         type="button"
         onClick={handleToggle}
         aria-expanded={isOpen}
-        className="w-full px-5 py-4 flex items-center justify-between gap-3 hover:bg-surface-container/60 transition-colors cursor-pointer text-left"
+        className="w-full px-5 py-4 flex items-center justify-between gap-3 hover:bg-surface-container-low transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-9 w-9 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
