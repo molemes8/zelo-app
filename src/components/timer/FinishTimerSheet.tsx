@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Check, Clock, Minus, Plus, X } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { TIME_ENTRY_CATEGORIES } from '../../lib/categories';
 import {
   formatDurationMs,
@@ -8,8 +9,10 @@ import {
   getLocalDateString,
 } from '../../lib/dateUtils';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type { TimeEntryCategory } from '../../types/database';
@@ -56,11 +59,10 @@ export function FinishTimerSheet({
     setNotes('');
   }, [open]);
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -70,7 +72,6 @@ export function FinishTimerSheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -121,7 +122,11 @@ export function FinishTimerSheet({
   return (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="finish-timer-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
           className="fixed inset-0 z-50 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
@@ -131,7 +136,7 @@ export function FinishTimerSheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -141,9 +146,9 @@ export function FinishTimerSheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
-            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
+            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
             {/* Drag Handle */}
             <div className="flex justify-center pt-3 pb-1">
@@ -349,8 +354,6 @@ export function FinishTimerSheet({
               </div>
             </form>
           </motion.div>
-        </div>
+        </motion.div>
       )}
-    </AnimatePresence>
-  );
-}
+    <

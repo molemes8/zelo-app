@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { ZeloLogo } from '../common/ZeloLogo';
 import { useTheme } from '../../contexts/ThemeContext';
+import { resetBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { expressiveFastSpatial } from '../../lib/motion';
 
 interface NavItem {
@@ -25,6 +26,10 @@ export function AppShell() {
   const { profile, user, signOut } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
   const location = useLocation();
+
+  useEffect(() => {
+    resetBodyScrollLock();
+  }, [location.pathname]);
 
   const isElder = profile?.role === 'elder';
 
@@ -121,7 +126,7 @@ export function AppShell() {
       {/* M3 Expressive Floating Navigation Dock */}
       <nav
         aria-label="Navegação principal"
-        className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[420px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] rounded-full backdrop-blur-xl border shadow-[0_8px_28px_rgba(0,0,0,0.16)] p-1.5"
+        className="fixed left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-[420px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] rounded-full backdrop-blur-xl border shadow-[0_8px_28px_rgba(0,0,0,0.16)] p-1.5"
         style={{
           background: 'var(--liquid-glass-bg)',
           borderColor: 'var(--border)',

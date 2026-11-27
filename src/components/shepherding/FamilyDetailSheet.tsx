@@ -11,11 +11,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useShepherdVisits } from '../../hooks/useShepherding';
 import { formatFriendlyDate } from '../../lib/dateUtils';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type {
@@ -75,11 +78,10 @@ export function FamilyDetailSheet({
     setConfirmingDeleteVisitId(null);
   }, [family?.id]);
 
+  useBodyScrollLock(Boolean(family));
+
   useEffect(() => {
     if (!family) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -89,7 +91,6 @@ export function FamilyDetailSheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [family, onClose]);
@@ -97,7 +98,11 @@ export function FamilyDetailSheet({
   return (
     <AnimatePresence>
       {family && (
-        <div
+        <motion.div
+          key="family-detail-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
           className="fixed inset-0 z-50 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
@@ -107,7 +112,7 @@ export function FamilyDetailSheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -117,7 +122,7 @@ export function FamilyDetailSheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
             className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
@@ -165,7 +170,7 @@ export function FamilyDetailSheet({
             </div>
 
             {/* Single Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-5">
               {/* Primary CTA: Registrar visita de pastoreio */}
               <motion.button
                 type="button"
@@ -408,7 +413,7 @@ export function FamilyDetailSheet({
               </div>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

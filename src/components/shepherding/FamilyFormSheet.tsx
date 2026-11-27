@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Check, Home, Lock, Users, X } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { ShepherdFamilyFormInput } from '../../hooks/useShepherding';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type { ShepherdFamily, ShepherdPriority } from '../../types/database';
@@ -70,11 +73,10 @@ export function FamilyFormSheet({
     }
   }, [open, family]);
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -84,7 +86,6 @@ export function FamilyFormSheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -107,8 +108,12 @@ export function FamilyFormSheet({
   return (
     <AnimatePresence>
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center"
+        <motion.div
+          key="family-form-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
+          className="fixed inset-0 z-[60] flex items-end justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="family-form-sheet-title"
@@ -117,7 +122,7 @@ export function FamilyFormSheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -127,9 +132,9 @@ export function FamilyFormSheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
-            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
+            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
             {/* Drag Handle */}
             <div className="flex justify-center pt-3 pb-1">
@@ -295,7 +300,7 @@ export function FamilyFormSheet({
               </div>
             </form>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

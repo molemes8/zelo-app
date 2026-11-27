@@ -23,3 +23,17 @@ export const standardFastEffects: Transition = {
   damping: 60,
   mass: 1,
 };
+
+/**
+ * Deterministic short exit transitions for Bottom Sheets & Backdrops
+ * (prevents spring stalls in AnimatePresence on iOS Safari PWA).
+ */
+export const sheetExitTransition: Transition = {
+  duration: 0.2,
+  ease: [0.2, 0, 0, 1],
+};
+
+export const backdropExitTransition: Transition = {
+  duration: 0.18,
+  ease: [0.2, 0, 0, 1],
+};

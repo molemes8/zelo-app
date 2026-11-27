@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Clock, PenLine, X } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { getCategoryMeta, splitFieldAndLdcMinutes } from '../../lib/categories';
 import {
   formatFriendlyDate,
@@ -8,8 +9,10 @@ import {
   formatYearMonthLabel,
 } from '../../lib/dateUtils';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type { TimeEntry } from '../../types/database';
@@ -31,11 +34,10 @@ export function HistorySheet({
   onClose,
   onSelectEntry,
 }: HistorySheetProps) {
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -45,7 +47,6 @@ export function HistorySheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -58,7 +59,11 @@ export function HistorySheet({
   return (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="history-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
           className="fixed inset-0 z-50 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
@@ -67,7 +72,7 @@ export function HistorySheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -76,7 +81,7 @@ export function HistorySheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
             className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
@@ -135,7 +140,7 @@ export function HistorySheet({
             </div>
 
             {/* Single Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
               {entries.length === 0 ? (
                 <div className="rounded-2xl bg-surface-container px-5 py-8 text-center space-y-1.5">
                   <div className="h-11 w-11 rounded-2xl bg-surface-container-high text-on-surface-variant flex items-center justify-center mx-auto">
@@ -208,7 +213,7 @@ export function HistorySheet({
               )}
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

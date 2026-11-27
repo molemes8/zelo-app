@@ -1,13 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Calendar, Check, X } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import {
   addDaysToLocalDate,
   getLocalDateString,
 } from '../../lib/dateUtils';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type { Student, StudentVisit } from '../../types/database';
@@ -58,11 +61,10 @@ export function RecordVisitSheet({
     }
   }, [open, student, editingVisit]);
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -72,7 +74,6 @@ export function RecordVisitSheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -106,7 +107,11 @@ export function RecordVisitSheet({
   return (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="record-visit-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
           className="fixed inset-0 z-[60] flex items-end justify-center"
           role="dialog"
           aria-modal="true"
@@ -116,7 +121,7 @@ export function RecordVisitSheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
@@ -126,9 +131,9 @@ export function RecordVisitSheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
-            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
+            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
             {/* Drag Handle */}
             <div className="flex justify-center pt-3 pb-1">
@@ -300,7 +305,7 @@ export function RecordVisitSheet({
               </div>
             </form>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

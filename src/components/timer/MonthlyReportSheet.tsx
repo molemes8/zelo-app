@@ -9,12 +9,15 @@ import {
   Plus,
   X,
 } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useMonthlyDistinctStudiesCount } from '../../hooks/useTimeEntries';
 import { splitFieldAndLdcMinutes } from '../../lib/categories';
 import { formatMinutes, formatYearMonthLabel } from '../../lib/dateUtils';
 import {
+  backdropExitTransition,
   expressiveDefaultSpatial,
   expressiveFastSpatial,
+  sheetExitTransition,
   standardFastEffects,
 } from '../../lib/motion';
 import type { TimeEntry } from '../../types/database';
@@ -82,11 +85,10 @@ export function MonthlyReportSheet({
     };
   }, []);
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -96,7 +98,6 @@ export function MonthlyReportSheet({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -137,7 +138,11 @@ export function MonthlyReportSheet({
   return (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="monthly-report-sheet"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
           className="fixed inset-0 z-50 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
@@ -146,7 +151,7 @@ export function MonthlyReportSheet({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: backdropExitTransition }}
             transition={standardFastEffects}
             onClick={onClose}
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
@@ -155,7 +160,7 @@ export function MonthlyReportSheet({
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
             transition={expressiveDefaultSpatial}
             className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
           >
@@ -195,7 +200,7 @@ export function MonthlyReportSheet({
             </div>
 
             {/* Single Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
               {/* Summary Metrics */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-2xl bg-surface-container p-3.5 border border-outline-variant/30">
@@ -325,7 +330,7 @@ export function MonthlyReportSheet({
               </div>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
