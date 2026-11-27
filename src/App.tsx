@@ -20,6 +20,11 @@ const ShepherdingPage = lazy(() =>
     default: m.ShepherdingPage,
   })),
 );
+const TalksPage = lazy(() =>
+  import('./pages/TalksPage').then((m) => ({
+    default: m.TalksPage,
+  })),
+);
 
 function AuthLoadingScreen() {
   return (
@@ -106,6 +111,16 @@ export function App() {
                     <RequireElder>
                       <Suspense fallback={<PageRouteFallback />}>
                         <ShepherdingPage />
+                      </Suspense>
+                    </RequireElder>
+                  }
+                />
+                <Route
+                  path="/discursos"
+                  element={
+                    <RequireElder>
+                      <Suspense fallback={<PageRouteFallback />}>
+                        <TalksPage />
                       </Suspense>
                     </RequireElder>
                   }

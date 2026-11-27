@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Check, Clock, Minus, Plus, X } from 'lucide-react';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useSheetPanelMotion } from '../../hooks/useMediaQuery';
 import { TIME_ENTRY_CATEGORIES } from '../../lib/categories';
 import {
   formatDurationMs,
@@ -60,6 +61,8 @@ export function FinishTimerSheet({
   }, [open]);
 
   useBodyScrollLock(open);
+
+  const panelMotion = useSheetPanelMotion();
 
   useEffect(() => {
     if (!open) return;
@@ -127,7 +130,7 @@ export function FinishTimerSheet({
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
-          className="fixed inset-0 z-50 flex items-end justify-center"
+          className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="finish-timer-sheet-title"
@@ -144,15 +147,13 @@ export function FinishTimerSheet({
 
           {/* Bottom Sheet */}
           <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
+            {...panelMotion}
             transition={expressiveDefaultSpatial}
-            className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
+            className="sheet-panel relative z-10 w-full max-w-lg md:max-w-xl max-h-[90dvh] md:max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[28px] md:rounded-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t md:border border-outline-variant/30 pb-safe"
           >
             {/* Drag Handle */}
             <div className="flex justify-center pt-3 pb-1">
-              <div className="h-1 w-10 rounded-full bg-outline-variant" />
+              <div className="h-1 w-10 rounded-full bg-outline-variant md:invisible" />
             </div>
 
             <form onSubmit={handleSubmit} className="px-5 pt-2 pb-6 space-y-5">
@@ -356,4 +357,6 @@ export function FinishTimerSheet({
           </motion.div>
         </motion.div>
       )}
-    <
+    </AnimatePresence>
+  );
+}

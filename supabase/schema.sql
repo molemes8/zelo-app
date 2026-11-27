@@ -373,6 +373,40 @@ create policy "group_report_checks_elder_own"
   with check (owner_id = auth.uid() and public.is_elder());
 
 -- ============================================================================
+-- 10. TALKS (Discursos — Exclusivo role = 'elder')
+-- ============================================================================
+create table if not exists public.talks (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null,
+  theme text not null default '',
+  talk_type text not null default 'publico' check (talk_type in ('publico', 'meio_semana', 'parte', 'outro')),
+  duration_minutes integer not null default 30 check (duration_minutes > 0),
+  scheduled_date date null,
+  content_html text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_talks_owner_updated
+  on public.talks (owner_id, updated_at desc);
+
+drop trigger if exists trg_talks_updated_at on public.talks;
+create trigger trg_talks_updated_at
+  before update on public.talks
+  for each row execute function public.set_updated_at();
+
+alter table public.talks enable row level security;
+
+drop policy if exists "talks_elder_own" on public.talks;
+create policy "talks_elder_own"
+  on public.talks
+  for all
+  to authenticated
+  using (owner_id = auth.uid() and public.is_elder())
+  with check (owner_id = auth.uid() and public.is_elder());
+
+-- ============================================================================
 -- RPC: public.get_couple_progress(p_year_month text)
 -- Retorna apenas totais agregados do mês e do Ano de Serviço (sem notas/detalhes)
 -- ============================================================================
@@ -483,7 +517,8 @@ grant select, insert, update, delete on
   public.student_visits,
   public.shepherd_families,
   public.shepherd_visits,
-  public.group_report_checks
+  public.group_report_checks,
+  public.talks
 to authenticated;
 
 grant execute on function public.is_elder() to authenticated;

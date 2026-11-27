@@ -540,11 +540,13 @@ export function ShepherdingPage() {
         {/* 3. Lista de Famílias */}
         <section aria-label="Famílias do grupo" className="space-y-3">
           {isLoading && families.length === 0 ? (
-            <div className="space-y-3">
-              {[0, 1, 2].map((idx) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3.5">
+              {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="h-24 rounded-[24px] bg-surface-container-low border border-outline-variant/30 animate-pulse"
+                  className={`h-24 rounded-[24px] bg-surface-container-low border border-outline-variant/30 animate-pulse ${
+                    idx === 3 ? 'hidden md:block' : ''
+                  }`}
                 />
               ))}
             </div>
@@ -583,7 +585,7 @@ export function ShepherdingPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3.5 items-stretch">
               {filteredAndSortedFamilies.map((family) => {
                 const isOverdue = needsShepherdVisit(family, todayStr);
                 const lastVisitInfo = formatTimeSinceLastVisit(
@@ -606,7 +608,7 @@ export function ShepherdingPage() {
                     whileTap={isPendingSync ? undefined : { scale: 0.985 }}
                     transition={expressiveFastSpatial}
                     onClick={() => setSelectedFamilyId(family.id)}
-                    className={`w-full text-left rounded-[24px] bg-surface-container-low border border-outline-variant/40 p-4 space-y-2 transition-colors ${
+                    className={`w-full h-full text-left rounded-[24px] bg-surface-container-low border border-outline-variant/40 p-4 space-y-2 transition-colors ${
                       isPendingSync
                         ? 'opacity-80 cursor-default'
                         : 'hover:bg-surface-container cursor-pointer'
@@ -702,7 +704,7 @@ export function ShepherdingPage() {
       {/* M3 Floating Snackbar above Bottom Navigation Bar */}
       <AnimatePresence>
         {snackbar && (
-          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] inset-x-0 z-40 px-4 md:pl-[100px] md:pr-8 pointer-events-none flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

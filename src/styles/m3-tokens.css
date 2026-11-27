@@ -341,3 +341,10 @@
 .nav-pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
+
+/* Sheets viram M3 Dialog centralizado no tablet: sem inset inferior */
+@media (min-width: 768px) {
+  .sheet-panel.pb-safe {
+    padding-bottom: 0;
+  }
+}

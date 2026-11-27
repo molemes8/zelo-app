@@ -1,0 +1,290 @@
+/* ==========================================================================
+   Módulo Discursos (Editor TipTap + Modo Livro / Tribuna)
+   Importado somente dentro da rota lazy /discursos.
+   ========================================================================== */
+
+/* Editor TipTap — Tipografia editorial limpa */
+.talk-editor-prose .ProseMirror {
+  outline: none;
+  min-height: 46vh;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-sys-typescale-font);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  caret-color: var(--primary);
+}
+
+.talk-editor-prose .ProseMirror > * + * {
+  margin-top: 0.85em;
+}
+
+.talk-editor-prose .ProseMirror h2 {
+  font-size: 1.45em;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--md-sys-color-on-surface);
+  margin-top: 1.35em;
+  margin-bottom: 0.4em;
+}
+
+.talk-editor-prose .ProseMirror h3 {
+  font-size: 1.18em;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--md-sys-color-primary-text);
+  margin-top: 1.15em;
+  margin-bottom: 0.35em;
+}
+
+.talk-editor-prose .ProseMirror > h2:first-child,
+.talk-editor-prose .ProseMirror > h3:first-child {
+  margin-top: 0;
+}
+
+.talk-editor-prose .ProseMirror p {
+  margin: 0;
+}
+
+.talk-editor-prose .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.45em;
+}
+
+.talk-editor-prose .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.45em;
+}
+
+.talk-editor-prose .ProseMirror li {
+  margin-top: 0.3em;
+}
+
+.talk-editor-prose .ProseMirror li > p {
+  margin: 0;
+}
+
+.talk-editor-prose .ProseMirror strong {
+  font-weight: 700;
+}
+
+.talk-editor-prose .ProseMirror u {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1.5px;
+}
+
+/* Marca-texto amarelo champanhe suave da paleta */
+.talk-editor-prose .ProseMirror mark {
+  background-color: rgba(184, 147, 74, 0.28);
+  color: inherit;
+  padding: 0.05em 0.24em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dark .talk-editor-prose .ProseMirror mark,
+[data-theme='dark'] .talk-editor-prose .ProseMirror mark {
+  background-color: rgba(201, 165, 90, 0.32);
+}
+
+/* Bloco Texto Bíblico */
+.talk-editor-prose .ProseMirror blockquote {
+  border-left: 4px solid var(--verse-accent);
+  background-color: var(--verse-accent-bg);
+  padding: 0.72em 1em;
+  border-radius: 0 14px 14px 0;
+  margin-left: 0;
+  margin-right: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+.talk-editor-prose .ProseMirror blockquote p + p {
+  margin-top: 0.5em;
+}
+
+/* Placeholder do TipTap */
+.talk-editor-prose .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.6;
+  pointer-events: none;
+  height: 0;
+}
+
+/* ==========================================================================
+   Modo Livro / Tribuna — Temas de papel e Paginação CSS Multi-Column
+   ========================================================================== */
+
+.talk-reader-shell[data-reader-theme='ivory'] {
+  --reader-bg: #f5f2eb;
+  --reader-surface: #ece7dc;
+  --reader-hud-bg: rgba(245, 242, 235, 0.92);
+  --reader-text: #1f2328;
+  --reader-muted: #5a564d;
+  --reader-heading: #162a45;
+  --reader-border: rgba(31, 35, 40, 0.12);
+  --reader-fold: rgba(31, 35, 40, 0.08);
+  --reader-mark-bg: rgba(184, 147, 74, 0.3);
+  --reader-verse-accent: #8b4a52;
+  --reader-verse-bg: rgba(139, 74, 82, 0.09);
+}
+
+.talk-reader-shell[data-reader-theme='light'] {
+  --reader-bg: #ffffff;
+  --reader-surface: #f2f4f1;
+  --reader-hud-bg: rgba(255, 255, 255, 0.92);
+  --reader-text: #22262b;
+  --reader-muted: #5b626e;
+  --reader-heading: #1e3a5f;
+  --reader-border: rgba(34, 38, 43, 0.12);
+  --reader-fold: rgba(34, 38, 43, 0.08);
+  --reader-mark-bg: rgba(184, 147, 74, 0.28);
+  --reader-verse-accent: #8b4a52;
+  --reader-verse-bg: rgba(139, 74, 82, 0.09);
+}
+
+.talk-reader-shell[data-reader-theme='dark'] {
+  --reader-bg: #0b1522;
+  --reader-surface: #132338;
+  --reader-hud-bg: rgba(11, 21, 34, 0.92);
+  --reader-text: #edf0f2;
+  --reader-muted: #8fa3b8;
+  --reader-heading: #a9ccf0;
+  --reader-border: rgba(237, 240, 242, 0.14);
+  --reader-fold: rgba(237, 240, 242, 0.1);
+  --reader-mark-bg: rgba(201, 165, 90, 0.34);
+  --reader-verse-accent: #c97a84;
+  --reader-verse-bg: rgba(201, 122, 132, 0.15);
+}
+
+.talk-reader-content {
+  color: var(--reader-text);
+  font-family: var(--md-sys-typescale-font);
+  line-height: 1.62;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.talk-reader-content > *:first-child {
+  margin-top: 0;
+}
+
+.talk-reader-content h2 {
+  font-size: 1.32em;
+  line-height: 1.28;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--reader-heading);
+  margin: 1.05em 0 0.42em;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.talk-reader-content h3 {
+  font-size: 1.12em;
+  line-height: 1.32;
+  font-weight: 600;
+  color: var(--reader-heading);
+  margin: 0.95em 0 0.35em;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.talk-reader-content p {
+  margin: 0 0 0.78em;
+  orphans: 2;
+  widows: 2;
+}
+
+.talk-reader-content ul {
+  list-style-type: disc;
+  padding-left: 1.35em;
+  margin: 0 0 0.8em;
+}
+
+.talk-reader-content ol {
+  list-style-type: decimal;
+  padding-left: 1.35em;
+  margin: 0 0 0.8em;
+}
+
+.talk-reader-content li {
+  margin-bottom: 0.35em;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.talk-reader-content li > p {
+  margin-bottom: 0.2em;
+}
+
+.talk-reader-content strong,
+.talk-reader-content b {
+  font-weight: 700;
+}
+
+.talk-reader-content u {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 1.5px;
+}
+
+.talk-reader-content mark {
+  background-color: var(--reader-mark-bg);
+  color: inherit;
+  padding: 0.04em 0.22em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.talk-reader-content blockquote {
+  border-left: 4px solid var(--reader-verse-accent);
+  background-color: var(--reader-verse-bg);
+  padding: 0.68em 0.95em;
+  border-radius: 0 12px 12px 0;
+  margin: 0.7em 0 0.9em;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.talk-reader-content blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Slider discreto de paginação no rodapé */
+.talk-reader-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--reader-border);
+  outline: none;
+}
+
+.talk-reader-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--primary);
+  cursor: pointer;
+  border: 2px solid var(--reader-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.talk-reader-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--primary);
+  cursor: pointer;
+  border: 2px solid var(--reader-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}

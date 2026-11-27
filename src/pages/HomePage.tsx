@@ -307,6 +307,10 @@ export function HomePage() {
           )}
         </AnimatePresence>
 
+        {/* Grade adaptativa: 1 coluna no mobile, 5/7 no tablet deitado (lg) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 items-start">
+        {/* Coluna esquerda — Hero Card do Cronômetro (fixo ao rolar no lg) */}
+        <div className="lg:col-span-5 lg:sticky lg:top-[calc(env(safe-area-inset-top,0px)+88px)]">
         {/* 1. Hero Card do Cronômetro */}
         <section
           aria-label="Cronômetro"
@@ -524,7 +528,10 @@ export function HomePage() {
             )}
           </AnimatePresence>
         </section>
+        </div>
 
+        {/* Coluna direita — Resumo do Mês + Ano de Serviço + Casal */}
+        <div className="lg:col-span-7 space-y-4">
         {/* 2. Card Resumo do Mês — 3 camadas limpas */}
         <section
           aria-label="Resumo do mês"
@@ -795,6 +802,8 @@ export function HomePage() {
 
         {/* 4. Card Colapsável "Progresso do Casal" */}
         <CoupleProgressCard yearMonth={selectedMonth} />
+        </div>
+        </div>
       </motion.div>
 
       {/* Bottom Sheets */}

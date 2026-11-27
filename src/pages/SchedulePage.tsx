@@ -387,6 +387,10 @@ export function SchedulePage() {
           </motion.button>
         </section>
 
+        {/* Grade adaptativa: 1 coluna no mobile, 2 colunas no tablet deitado (lg) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 items-start">
+        {/* Coluna esquerda — Meta + Dias da semana */}
+        <div className="lg:col-span-7 space-y-4">
         {/* 2. Card de Meta Mensal */}
         <section
           aria-label="Meta mensal"
@@ -540,7 +544,10 @@ export function SchedulePage() {
             })}
           </div>
         </section>
+        </div>
 
+        {/* Coluna direita — Resumo do ritmo + Ações (fixa ao rolar no lg) */}
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-[calc(env(safe-area-inset-top,0px)+88px)]">
         {/* 4. Resumo Limpo em 1 Card (sem caixas aninhadas) */}
         <section
           aria-label="Resumo em tempo real"
@@ -702,12 +709,14 @@ export function SchedulePage() {
             </AnimatePresence>
           )}
         </section>
+        </div>
+        </div>
       </motion.div>
 
       {/* M3 Floating Snackbar above Floating Navigation Dock */}
       <AnimatePresence>
         {snackbar && (
-          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] inset-x-0 z-40 px-4 md:pl-[100px] md:pr-8 pointer-events-none flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

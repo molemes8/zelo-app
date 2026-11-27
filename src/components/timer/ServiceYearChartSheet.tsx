@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BarChart3, X } from 'lucide-react';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useSheetPanelMotion } from '../../hooks/useMediaQuery';
 import type { ServiceYearEntry } from '../../hooks/useTimeEntries';
 import {
   formatMinutes,
@@ -70,6 +71,8 @@ export function ServiceYearChartSheet({
   }, [open, summary.range.monthIndex, selectedYearMonth]);
 
   useBodyScrollLock(open);
+
+  const panelMotion = useSheetPanelMotion();
 
   useEffect(() => {
     if (!open) return;
@@ -156,7 +159,7 @@ export function ServiceYearChartSheet({
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: 'none', transition: sheetExitTransition }}
-          className="fixed inset-0 z-50 flex items-end justify-center"
+          className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="service-year-chart-title"
@@ -171,16 +174,14 @@ export function ServiceYearChartSheet({
           />
 
           <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%', pointerEvents: 'none', transition: sheetExitTransition }}
+            {...panelMotion}
             transition={expressiveDefaultSpatial}
-            className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t border-outline-variant/30 pb-safe"
+            className="sheet-panel relative z-10 w-full max-w-lg md:max-w-xl max-h-[92dvh] md:max-h-[85dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] bg-surface-container-low text-on-surface shadow-2xl border-t md:border border-outline-variant/30 pb-safe"
           >
             {/* Fixed Header */}
             <div className="shrink-0 px-5 pt-3 pb-4 border-b border-outline-variant/25">
               <div className="flex justify-center pb-2.5">
-                <div className="h-1 w-10 rounded-full bg-outline-variant" />
+                <div className="h-1 w-10 rounded-full bg-outline-variant md:invisible" />
               </div>
 
               <div className="flex items-start justify-between gap-3">

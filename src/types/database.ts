@@ -116,3 +116,18 @@ export interface GroupReportCheck {
   submitted: boolean;
   updated_at: string;
 }
+
+export type TalkType = 'publico' | 'meio_semana' | 'parte' | 'outro';
+
+export interface Talk {
+  id: string;
+  owner_id: string;
+  title: string;
+  theme: string;
+  talk_type: TalkType;
+  duration_minutes: number;
+  scheduled_date: string | null;
+  content_html: string;
+  created_at: string;
+  updated_at: string;
+}
